@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+/* Theme and semantic variables */
+@import './assets/css/theme.css';
+
+/* Typography */
+@import './assets/css/fonts.css';
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
