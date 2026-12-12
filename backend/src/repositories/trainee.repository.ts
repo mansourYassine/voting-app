@@ -42,6 +42,16 @@ export async function insert(input: CreateTraineeInput): Promise<TraineeRow> {
     return result.rows[0];
 }
 
+export async function deleteById(traineeId: number): Promise<boolean> {
+    const result = await pool.query(
+        `DELETE FROM trainees
+         WHERE id = $1`,
+        [traineeId]
+    );
+
+    return (result.rowCount ?? 0) > 0;
+}
+
 export async function updateById(
     traineeId: number,
     input: UpdateTraineeInput

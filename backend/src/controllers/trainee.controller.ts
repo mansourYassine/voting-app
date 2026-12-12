@@ -2,6 +2,7 @@ import { type Request, type Response } from 'express';
 import { DuplicateTraineeError } from '../errors/duplicate-trainee.error.js';
 import {
     createTrainee as createTraineeService,
+    deleteTrainee as deleteTraineeService,
     getAllTrainees as getAllTraineesService,
     getTraineeById as getTraineeByIdService,
     updateTrainee as updateTraineeService,
@@ -95,5 +96,31 @@ export async function updateTrainee(
 
         console.error(`Failed to update trainee ${traineeId}:`, error);
         res.status(500).json({ message: 'Failed to update trainee' });
+    }
+}
+
+export async function deleteTrainee(
+    req: Request<{ id: string }>,
+    res: Response
+): Promise<void> {
+    const traineeId = parseTraineeId(req.params.id);
+
+    if (traineeId === null) {
+        res.status(400).json({ message: 'Invalid trainee id' });
+        return;
+    }
+
+    try {
+        const deleted = await deleteTraineeService(traineeId);
+
+        if (!deleted) {
+            res.status(404).json({ message: 'Trainee not found' });
+            return;
+        }
+
+        res.status(204).send();
+    } catch (error) {
+        console.error(`Failed to delete trainee ${traineeId}:`, error);
+        res.status(500).json({ message: 'Failed to delete trainee' });
     }
 }

@@ -1,6 +1,6 @@
 import { mapTraineeRowToTrainee } from '../mappers/trainee.mapper.js';
 import { DuplicateTraineeError } from '../errors/duplicate-trainee.error.js';
-import { findAll, findById, insert, updateById } from '../repositories/trainee.repository.js';
+import { deleteById, findAll, findById, insert, updateById } from '../repositories/trainee.repository.js';
 import {
     type CreateTraineeInput,
     type Trainee,
@@ -33,6 +33,10 @@ export async function createTrainee(input: CreateTraineeInput): Promise<Trainee>
 
         throw error;
     }
+}
+
+export async function deleteTrainee(traineeId: number): Promise<boolean> {
+    return deleteById(traineeId);
 }
 
 export async function updateTrainee(

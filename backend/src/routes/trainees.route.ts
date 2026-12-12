@@ -1,6 +1,7 @@
 import express from 'express';
 import {
     createTrainee,
+    deleteTrainee,
     getAllTrainees,
     getTraineeById,
     updateTrainee,
@@ -17,5 +18,6 @@ router.get('/', getAllTrainees);
 router.get('/:id', getTraineeById);
 router.post('/', validateBody(createTraineeSchema), createTrainee);
 router.put('/:id', validateBody(updateTraineeSchema), updateTrainee);
+router.delete('/:id', deleteTrainee);
 
 export default router;
