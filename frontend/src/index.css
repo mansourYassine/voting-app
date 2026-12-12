@@ -12,3 +12,6 @@ body {
     color: var(--text-primary);
     min-height: 100vh;
 }
+
+/* Shared admin interface components */
+@import './assets/css/admin-ui.css';
