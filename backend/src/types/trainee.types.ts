@@ -31,3 +31,6 @@ export interface CreateTraineeInput {
     pole: string;
     academicYear: string;
 }
+
+/** PUT replaces every field, so the payload matches creation. */
+export type UpdateTraineeInput = CreateTraineeInput;

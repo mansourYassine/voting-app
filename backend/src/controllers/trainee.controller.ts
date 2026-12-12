@@ -4,8 +4,13 @@ import {
     createTrainee as createTraineeService,
     getAllTrainees as getAllTraineesService,
     getTraineeById as getTraineeByIdService,
+    updateTrainee as updateTraineeService,
 } from '../services/trainee.service.js';
-import { type CreateTraineeInput } from '../types/trainee.types.js';
+import {
+    type CreateTraineeInput,
+    type UpdateTraineeInput,
+} from '../types/trainee.types.js';
+import { parseTraineeId } from '../utils/helpers.js';
 
 export async function getAllTrainees(_req: Request, res: Response): Promise<void> {
     try {
@@ -22,9 +27,9 @@ export async function getTraineeById(
     req: Request<{ id: string }>,
     res: Response
 ): Promise<void> {
-    const traineeId = Number(req.params.id);
+    const traineeId = parseTraineeId(req.params.id);
 
-    if (!Number.isSafeInteger(traineeId) || traineeId <= 0) {
+    if (traineeId === null) {
         res.status(400).json({ message: 'Invalid trainee id' });
         return;
     }
@@ -59,5 +64,36 @@ export async function createTrainee(
 
         console.error('Failed to create trainee:', error);
         res.status(500).json({ message: 'Failed to create trainee' });
+    }
+}
+
+export async function updateTrainee(
+    req: Request<{ id: string }, {}, UpdateTraineeInput>,
+    res: Response
+): Promise<void> {
+    const traineeId = parseTraineeId(req.params.id);
+
+    if (traineeId === null) {
+        res.status(400).json({ message: 'Invalid trainee id' });
+        return;
+    }
+
+    try {
+        const trainee = await updateTraineeService(traineeId, req.body);
+
+        if (!trainee) {
+            res.status(404).json({ message: 'Trainee not found' });
+            return;
+        }
+
+        res.status(200).json(trainee);
+    } catch (error) {
+        if (error instanceof DuplicateTraineeError) {
+            res.status(409).json({ message: error.message });
+            return;
+        }
+
+        console.error(`Failed to update trainee ${traineeId}:`, error);
+        res.status(500).json({ message: 'Failed to update trainee' });
     }
 }

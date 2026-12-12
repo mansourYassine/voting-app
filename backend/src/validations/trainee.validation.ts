@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { type CreateTraineeInput } from '../types/trainee.types.js';
+import {
+    type CreateTraineeInput,
+    type UpdateTraineeInput,
+} from '../types/trainee.types.js';
 
 export const createTraineeSchema: z.ZodType<CreateTraineeInput> = z.object({
     firstName: z
@@ -28,3 +31,6 @@ export const createTraineeSchema: z.ZodType<CreateTraineeInput> = z.object({
         .min(1, 'Academic year is required')
         .max(30, 'Academic year must be at most 30 characters'),
 });
+
+/** A PUT replaces every field, so it uses the same validation as creation. */
+export const updateTraineeSchema: z.ZodType<UpdateTraineeInput> = createTraineeSchema;

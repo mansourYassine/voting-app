@@ -1,10 +1,12 @@
 import { mapTraineeRowToTrainee } from '../mappers/trainee.mapper.js';
 import { DuplicateTraineeError } from '../errors/duplicate-trainee.error.js';
-import { findAll, findById, insert } from '../repositories/trainee.repository.js';
-import { type CreateTraineeInput, type Trainee } from '../types/trainee.types.js';
-
-const UNIQUE_VIOLATION = '23505';
-const DUPLICATE_TRAINEE_CONSTRAINT = 'trainees_unique_data';
+import { findAll, findById, insert, updateById } from '../repositories/trainee.repository.js';
+import {
+    type CreateTraineeInput,
+    type Trainee,
+    type UpdateTraineeInput,
+} from '../types/trainee.types.js';
+import { isDuplicateTraineeError } from '../utils/helpers.js';
 
 export async function getAllTrainees(): Promise<Trainee[]> {
     const rows = await findAll();
@@ -33,13 +35,19 @@ export async function createTrainee(input: CreateTraineeInput): Promise<Trainee>
     }
 }
 
-function isDuplicateTraineeError(error: unknown): boolean {
-    return (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === UNIQUE_VIOLATION &&
-        'constraint' in error &&
-        error.constraint === DUPLICATE_TRAINEE_CONSTRAINT
-    );
+export async function updateTrainee(
+    traineeId: number,
+    input: UpdateTraineeInput
+): Promise<Trainee | null> {
+    try {
+        const row = await updateById(traineeId, input);
+
+        return row ? mapTraineeRowToTrainee(row) : null;
+    } catch (error) {
+        if (isDuplicateTraineeError(error)) {
+            throw new DuplicateTraineeError();
+        }
+
+        throw error;
+    }
 }
