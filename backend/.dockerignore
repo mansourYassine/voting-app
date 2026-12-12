@@ -1,0 +1,9 @@
+# Dependencies & build output
+node_modules
+dist
+build
+coverage
+# Docker files
+Dockerfile*
+docker-compose*
+.dockerignore
