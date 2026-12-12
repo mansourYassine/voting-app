@@ -24,8 +24,8 @@ Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `n
 - Backend entrypoint is `backend/src/server.ts` (listens on `0.0.0.0:3000`); it imports the Express app default export from `backend/src/index.ts`.
 - Backend is ESM `NodeNext`: relative imports need a `.js` extension even from `.ts` files (e.g. `import app from "./index.js"`), and `verbatimModuleSyntax` requires `import { type Request } from 'express'`-style type imports.
 - Frontend entrypoint is `frontend/src/main.tsx` → `frontend/src/App.tsx`. Tailwind is wired through `@tailwindcss/vite` and imported in `src/index.css`; React Router is installed but unused.
-- `backend/src/db.ts` and `frontend/src/api.ts` are empty placeholders. The backend only serves `GET /` and does not connect to PostgreSQL yet.
-- `env/.env` is gitignored (`env/.env.example` is the tracked template). Compose only consumes `DB_NAME`, `DB_USER`, and `DB_PASSWORD`; `DB_HOST=localhost` is for host-side clients, while code inside containers must use hostname `postgres`.
+- `backend/src/db.ts` exposes a `pg` `Pool` from `DATABASE_URL` (Compose sets it on the backend service); `frontend/src/api.ts` is still an empty placeholder. Layers: `routes/` → `controllers/` → `services/` → `repositories/`, with row/DTO types in `types/` and snake_case→camelCase mapping in `mappers/`. `GET /api/trainee` returns all trainees as camelCase DTOs ordered by name.
+- `env/.env` is gitignored (`env/.env.example` is the tracked template). Compose consumes `DB_NAME`, `DB_USER`, and `DB_PASSWORD`, and derives the backend's `DATABASE_URL` from them; `DB_HOST=localhost` is for host-side clients, while code inside containers must use hostname `postgres`.
 
 ## Database
 
