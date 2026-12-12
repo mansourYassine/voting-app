@@ -31,6 +31,16 @@ CREATE TABLE trainees (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- A trainee is a duplicate when all data columns match, ignoring case
+CREATE UNIQUE INDEX trainees_unique_data
+    ON trainees (
+        lower(first_name),
+        lower(last_name),
+        lower(field_of_study),
+        lower(pole),
+        lower(academic_year)
+    );
+
 -- Initial trainees
 INSERT INTO trainees (first_name, last_name, field_of_study, pole, academic_year)
 VALUES

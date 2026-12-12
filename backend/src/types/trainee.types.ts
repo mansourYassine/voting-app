@@ -22,3 +22,12 @@ export interface Trainee {
     academicYear: string;
     createdAt: string;
 }
+
+/** Validated body accepted when creating a trainee. */
+export interface CreateTraineeInput {
+    firstName: string;
+    lastName: string;
+    fieldOfStudy: string;
+    pole: string;
+    academicYear: string;
+}

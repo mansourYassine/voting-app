@@ -1,5 +1,5 @@
 import { pool } from '../db.js';
-import { type TraineeRow } from '../types/trainee.types.js';
+import { type CreateTraineeInput, type TraineeRow } from '../types/trainee.types.js';
 
 export async function findAll(): Promise<TraineeRow[]> {
     const result = await pool.query<TraineeRow>(
@@ -16,6 +16,23 @@ export async function findById(traineeId: number): Promise<TraineeRow | undefine
         FROM trainees
         WHERE id = $1`,
         [traineeId]
+    );
+
+    return result.rows[0];
+}
+
+export async function insert(input: CreateTraineeInput): Promise<TraineeRow> {
+    const result = await pool.query<TraineeRow>(
+        `INSERT INTO trainees (first_name, last_name, field_of_study, pole, academic_year)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, first_name, last_name, field_of_study, pole, academic_year, created_at`,
+        [
+            input.firstName,
+            input.lastName,
+            input.fieldOfStudy,
+            input.pole,
+            input.academicYear,
+        ]
     );
 
     return result.rows[0];
