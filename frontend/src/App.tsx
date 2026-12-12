@@ -1,7 +1,7 @@
+import Trainees from './pages/admin/Trainees';
+
 function App() {
-    return (
-        <h1>Public Speaking Competition</h1>
-    );
+    return <Trainees />;
 }
 
 export default App;
