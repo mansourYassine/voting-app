@@ -1,0 +1,34 @@
+# AGENTS.md
+
+## Project
+
+Competition voting platform: React 19 + Vite + Tailwind v4 frontend, Express 5 + TypeScript backend, PostgreSQL 17. Run everything through Docker Compose from the repo root; local Node/PostgreSQL installs are not required.
+
+Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `node:24-alpine` / `postgres:17`).
+
+## Setup and commands
+
+- First run: `cp env/.env.example env/.env`, then `make up`.
+- Every raw Compose command needs `--env-file env/.env`; Makefile targets already add it:
+  `docker compose --env-file env/.env up -d --build`.
+- Source edits hot-reload: Compose bind-mounts `./frontend` and `./backend` into `/app`, and both run watch-mode dev servers. Rebuild only after changing dependencies or Dockerfiles. The README note saying source changes require a rebuild is stale.
+- Run package scripts inside containers (host `node_modules` is masked by an anonymous volume):
+  `docker compose --env-file env/.env exec frontend npm run lint`
+  `docker compose --env-file env/.env exec frontend npm run build`
+  `docker compose --env-file env/.env exec backend npm run build`
+- Verification: frontend `npm run lint` then `npm run build` (`tsc -b && vite build`); backend `npm run build` (`tsc` to `dist/`). Neither package has tests, and there is no CI configuration.
+- For ad-hoc commands use `docker compose --env-file env/.env exec <service> sh -c '...'` or `make shell` (interactive menu).
+
+## Entrypoints and conventions
+
+- Backend entrypoint is `backend/src/server.ts` (listens on `0.0.0.0:3000`); it imports the Express app default export from `backend/src/index.ts`.
+- Backend is ESM `NodeNext`: relative imports need a `.js` extension even from `.ts` files (e.g. `import app from "./index.js"`), and `verbatimModuleSyntax` requires `import { type Request } from 'express'`-style type imports.
+- Frontend entrypoint is `frontend/src/main.tsx` → `frontend/src/App.tsx`. Tailwind is wired through `@tailwindcss/vite` and imported in `src/index.css`; React Router is installed but unused.
+- `backend/src/db.ts` and `frontend/src/api.ts` are empty placeholders. The backend only serves `GET /` and does not connect to PostgreSQL yet.
+- `env/.env` is gitignored (`env/.env.example` is the tracked template). Compose only consumes `DB_NAME`, `DB_USER`, and `DB_PASSWORD`; `DB_HOST=localhost` is for host-side clients, while code inside containers must use hostname `postgres`.
+
+## Database
+
+- `database/init/schema.sql` is mounted into `/docker-entrypoint-initdb.d` and executes only when the `postgres_data` volume is first created.
+- Schema edits do nothing to an existing database. Either apply them manually with `psql` / `make shell`, or reset destructively with `docker compose --env-file env/.env down -v` (deletes all local DB data).
+- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–5 per criterion).
