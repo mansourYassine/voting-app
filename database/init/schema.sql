@@ -4,14 +4,14 @@ BEGIN;
 -- =============================================
 -- 1. Users: administrators and committees
 -- =============================================
-CREATE TYPE role_types AS ENUM ('admin', 'judge');
+CREATE TYPE ROLE AS ENUM ('ADMIN', 'COMMITTEE');
 CREATE TABLE users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     first_name VARCHAR(80) NOT NULL,
     last_name VARCHAR(80) NOT NULL,
-    role role_types NOT NULL DEFAULT 'judge',
+    role ROLE NOT NULL DEFAULT 'COMMITTEE',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -25,9 +25,9 @@ CREATE TABLE trainees (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     first_name VARCHAR(80) NOT NULL,
     last_name VARCHAR(80) NOT NULL,
-    field_of_study VARCHAR(100),
-    pole VARCHAR(100),
-    academic_year VARCHAR(30),
+    field_of_study VARCHAR(100) NOT NULL,
+    pole VARCHAR(100) NOT NULL,
+    academic_year VARCHAR(30) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -76,14 +76,12 @@ CREATE TABLE vote_details (
     vote_id BIGINT NOT NULL
         REFERENCES votes(id) ON DELETE CASCADE,
 
-    criteria_id BIGINT NOT NULL
+    criterion_id BIGINT NOT NULL
         REFERENCES criteria(id) ON DELETE RESTRICT,
 
     points INTEGER NOT NULL CHECK (points >= 0 AND points <= 5),
     -- One vote per criterion in each evaluation
-    PRIMARY KEY (vote_id, criteria_id)
+    PRIMARY KEY (vote_id, criterion_id)
 );
 
 COMMIT;
-
-ROLLBACK;
