@@ -31,6 +31,32 @@ CREATE TABLE trainees (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- A trainee is a duplicate when all data columns match, ignoring case
+CREATE UNIQUE INDEX trainees_unique_data
+    ON trainees (
+        lower(first_name),
+        lower(last_name),
+        lower(field_of_study),
+        lower(pole),
+        lower(academic_year)
+    );
+
+-- Initial trainees
+INSERT INTO trainees (first_name, last_name, field_of_study, pole, academic_year)
+VALUES
+    ('Yassine', 'Alami', 'Développement digital', 'DIA', '1ère année'),
+    ('Salma', 'Benjelloun', 'Génie informatique', 'DIA', '2ème année'),
+    ('Omar', 'El Idrissi', 'Génie électrique', 'GEA', '3ème année'),
+    ('Fatima Zahra', 'Chakir', 'Génie civil', 'GC', '1ère année'),
+    ('Mehdi', 'Ouazzani', 'Génie mécanique', 'GM', '2ème année'),
+    ('Aya', 'Tazi', 'Développement digital', 'DIA', '3ème année'),
+    ('Hamza', 'Berrada', 'Génie industriel', 'GI', '1ère année'),
+    ('Nisrine', 'El Amrani', 'Génie informatique', 'DIA', '2ème année'),
+    ('Soufiane', 'Bouazza', 'Génie électrique', 'GEA', '1ère année'),
+    ('Imane', 'Lahlou', 'Génie civil', 'GC', '2ème année'),
+    ('Amine', 'Kettani', 'Génie mécanique', 'GM', '3ème année'),
+    ('Khadija', 'Naciri', 'Génie industriel', 'GI', '1ère année');
+
 
 -- =============================================
 -- 3. Criteria: judging criteria
