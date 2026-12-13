@@ -1,5 +1,4 @@
 import { type Request, type Response } from 'express';
-import { DuplicateTraineeError } from '../errors/duplicate-trainee.error.js';
 import {
     createTrainee as createTraineeService,
     deleteTrainee as deleteTraineeService,
@@ -11,116 +10,45 @@ import {
     type CreateTraineeInput,
     type UpdateTraineeInput,
 } from '../types/trainee.types.js';
-import { parseTraineeId } from '../utils/helpers.js';
 
 export async function getAllTrainees(_req: Request, res: Response): Promise<void> {
-    try {
-        const trainees = await getAllTraineesService();
+    const trainees = await getAllTraineesService();
 
-        res.status(200).json(trainees);
-    } catch (error) {
-        console.error('Failed to fetch trainees:', error);
-        res.status(500).json({ message: 'Failed to fetch trainees' });
-    }
+    res.status(200).json(trainees);
 }
 
 export async function getTraineeById(
     req: Request<{ id: string }>,
     res: Response
 ): Promise<void> {
-    const traineeId = parseTraineeId(req.params.id);
+    const trainee = await getTraineeByIdService(Number(req.params.id));
 
-    if (traineeId === null) {
-        res.status(400).json({ message: 'Invalid trainee id' });
-        return;
-    }
-
-    try {
-        const trainee = await getTraineeByIdService(traineeId);
-
-        if (!trainee) {
-            res.status(404).json({ message: 'Trainee not found' });
-            return;
-        }
-
-        res.status(200).json(trainee);
-    } catch (error) {
-        console.error(`Failed to fetch trainee ${traineeId}:`, error);
-        res.status(500).json({ message: 'Failed to fetch trainee' });
-    }
+    res.status(200).json(trainee);
 }
 
 export async function createTrainee(
     req: Request<{}, {}, CreateTraineeInput>,
     res: Response
 ): Promise<void> {
-    try {
-        const trainee = await createTraineeService(req.body);
-        res.status(201).json(trainee);
-    } catch (error) {
-        if (error instanceof DuplicateTraineeError) {
-            res.status(409).json({ message: error.message });
-            return;
-        }
+    const trainee = await createTraineeService(req.body);
 
-        console.error('Failed to create trainee:', error);
-        res.status(500).json({ message: 'Failed to create trainee' });
-    }
+    res.status(201).json(trainee);
 }
 
 export async function updateTrainee(
     req: Request<{ id: string }, {}, UpdateTraineeInput>,
     res: Response
 ): Promise<void> {
-    const traineeId = parseTraineeId(req.params.id);
+    const trainee = await updateTraineeService(Number(req.params.id), req.body);
 
-    if (traineeId === null) {
-        res.status(400).json({ message: 'Invalid trainee id' });
-        return;
-    }
-
-    try {
-        const trainee = await updateTraineeService(traineeId, req.body);
-
-        if (!trainee) {
-            res.status(404).json({ message: 'Trainee not found' });
-            return;
-        }
-
-        res.status(200).json(trainee);
-    } catch (error) {
-        if (error instanceof DuplicateTraineeError) {
-            res.status(409).json({ message: error.message });
-            return;
-        }
-
-        console.error(`Failed to update trainee ${traineeId}:`, error);
-        res.status(500).json({ message: 'Failed to update trainee' });
-    }
+    res.status(200).json(trainee);
 }
 
 export async function deleteTrainee(
     req: Request<{ id: string }>,
     res: Response
 ): Promise<void> {
-    const traineeId = parseTraineeId(req.params.id);
+    await deleteTraineeService(Number(req.params.id));
 
-    if (traineeId === null) {
-        res.status(400).json({ message: 'Invalid trainee id' });
-        return;
-    }
-
-    try {
-        const deleted = await deleteTraineeService(traineeId);
-
-        if (!deleted) {
-            res.status(404).json({ message: 'Trainee not found' });
-            return;
-        }
-
-        res.status(204).send();
-    } catch (error) {
-        console.error(`Failed to delete trainee ${traineeId}:`, error);
-        res.status(500).json({ message: 'Failed to delete trainee' });
-    }
+    res.status(204).send();
 }

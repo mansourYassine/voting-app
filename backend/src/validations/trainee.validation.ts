@@ -34,3 +34,12 @@ export const createTraineeSchema: z.ZodType<CreateTraineeInput> = z.object({
 
 /** A PUT replaces every field, so it uses the same validation as creation. */
 export const updateTraineeSchema: z.ZodType<UpdateTraineeInput> = createTraineeSchema;
+
+export const traineeIdParamsSchema = z.object({
+    id: z
+        .string()
+        .refine(
+            (value) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)),
+            'Trainee id must be a positive integer'
+        ),
+});

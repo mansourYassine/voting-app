@@ -1,6 +1,13 @@
-import { mapTraineeRowToTrainee } from '../mappers/trainee.mapper.js';
 import { DuplicateTraineeError } from '../errors/duplicate-trainee.error.js';
-import { deleteById, findAll, findById, insert, updateById } from '../repositories/trainee.repository.js';
+import { NotFoundError } from '../errors/not-found.error.js';
+import { mapTraineeRowToTrainee } from '../mappers/trainee.mapper.js';
+import {
+    deleteById,
+    findAll,
+    findById,
+    insert,
+    updateById,
+} from '../repositories/trainee.repository.js';
 import {
     type CreateTraineeInput,
     type Trainee,
@@ -14,10 +21,14 @@ export async function getAllTrainees(): Promise<Trainee[]> {
     return rows.map(mapTraineeRowToTrainee);
 }
 
-export async function getTraineeById(traineeId: number): Promise<Trainee | null> {
+export async function getTraineeById(traineeId: number): Promise<Trainee> {
     const row = await findById(traineeId);
 
-    return row ? mapTraineeRowToTrainee(row) : null;
+    if (!row) {
+        throw new NotFoundError('Trainee not found');
+    }
+
+    return mapTraineeRowToTrainee(row);
 }
 
 export async function createTrainee(input: CreateTraineeInput): Promise<Trainee> {
@@ -26,7 +37,6 @@ export async function createTrainee(input: CreateTraineeInput): Promise<Trainee>
 
         return mapTraineeRowToTrainee(row);
     } catch (error) {
-        console.log(error);
         if (isDuplicateTraineeError(error)) {
             throw new DuplicateTraineeError();
         }
@@ -35,18 +45,26 @@ export async function createTrainee(input: CreateTraineeInput): Promise<Trainee>
     }
 }
 
-export async function deleteTrainee(traineeId: number): Promise<boolean> {
-    return deleteById(traineeId);
+export async function deleteTrainee(traineeId: number): Promise<void> {
+    const deleted = await deleteById(traineeId);
+
+    if (!deleted) {
+        throw new NotFoundError('Trainee not found');
+    }
 }
 
 export async function updateTrainee(
     traineeId: number,
     input: UpdateTraineeInput
-): Promise<Trainee | null> {
+): Promise<Trainee> {
     try {
         const row = await updateById(traineeId, input);
 
-        return row ? mapTraineeRowToTrainee(row) : null;
+        if (!row) {
+            throw new NotFoundError('Trainee not found');
+        }
+
+        return mapTraineeRowToTrainee(row);
     } catch (error) {
         if (isDuplicateTraineeError(error)) {
             throw new DuplicateTraineeError();

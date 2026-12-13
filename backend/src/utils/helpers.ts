@@ -1,11 +1,5 @@
 import { DUPLICATE_TRAINEE_CONSTRAINT, UNIQUE_VIOLATION } from "../constants.js";
 
-export function parseTraineeId(rawId: string): number | null {
-    const traineeId = Number(rawId);
-
-    return Number.isSafeInteger(traineeId) && traineeId > 0 ? traineeId : null;
-}
-
 export function isDuplicateTraineeError(error: unknown): boolean {
     return (
         typeof error === 'object' &&

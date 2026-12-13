@@ -6,18 +6,24 @@ import {
     getTraineeById,
     updateTrainee,
 } from '../controllers/trainee.controller.js';
-import { validateBody } from '../middlewares/validation.middleware.js';
+import { validateBody, validateParams } from '../middlewares/validation.middleware.js';
 import {
     createTraineeSchema,
+    traineeIdParamsSchema,
     updateTraineeSchema,
 } from '../validations/trainee.validation.js';
 
 const router = express.Router();
 
 router.get('/', getAllTrainees);
-router.get('/:id', getTraineeById);
+router.get('/:id', validateParams(traineeIdParamsSchema), getTraineeById);
 router.post('/', validateBody(createTraineeSchema), createTrainee);
-router.put('/:id', validateBody(updateTraineeSchema), updateTrainee);
-router.delete('/:id', deleteTrainee);
+router.put(
+    '/:id',
+    validateParams(traineeIdParamsSchema),
+    validateBody(updateTraineeSchema),
+    updateTrainee
+);
+router.delete('/:id', validateParams(traineeIdParamsSchema), deleteTrainee);
 
 export default router;
