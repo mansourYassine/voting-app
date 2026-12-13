@@ -31,4 +31,4 @@ Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `n
 
 - `database/init/schema.sql` is mounted into `/docker-entrypoint-initdb.d` and executes only when the `postgres_data` volume is first created.
 - Schema edits do nothing to an existing database. Either apply them manually with `psql` / `make shell`, or reset destructively with `docker compose --env-file env/.env down -v` (deletes all local DB data).
-- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–5 per criterion).
+- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–20 per criterion).

@@ -117,7 +117,7 @@ CREATE TABLE vote_details (
     criterion_id BIGINT NOT NULL
         REFERENCES criteria(id) ON DELETE RESTRICT,
 
-    points INTEGER NOT NULL CHECK (points >= 0 AND points <= 5),
+    points INTEGER NOT NULL CHECK (points >= 0 AND points <= 20),
     -- One vote per criterion in each evaluation
     PRIMARY KEY (vote_id, criterion_id)
 );
