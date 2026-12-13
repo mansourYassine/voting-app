@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import cors from 'cors';
 import { errorHandler } from './middlewares/error.middleware.js';
+import committeesRouter from './routes/committees.route.js';
 import traineesRouter from './routes/trainees.route.js';
 
 const app = express();
@@ -14,6 +15,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use('/api/trainee', traineesRouter);
+app.use('/api/committee', committeesRouter);
 app.use(errorHandler);
 
 export default app;

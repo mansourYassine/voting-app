@@ -16,6 +16,18 @@ CREATE TABLE users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Initial committee members (seed password for all: committee123)
+INSERT INTO users (username, password_hash, first_name, last_name, role)
+VALUES
+    ('nelfassi', 'committee123', 'Nadia', 'El Fassi', 'COMMITTEE'),
+    ('kbennis', 'committee123', 'Karim', 'Bennis', 'COMMITTEE'),
+    ('lchraibi', 'committee123', 'Leila', 'Chraibi', 'COMMITTEE'),
+    ('yamrani', 'committee123', 'Youssef', 'Amrani', 'COMMITTEE')
+ON CONFLICT (username) DO NOTHING;
+
+-- Insert the admin
+INSERT INTO users (username, password_hash, first_name, last_name, role, is_active)
+VALUES ('mustafa', '12345678', 'Mustafa', 'English', 'ADMIN', TRUE);
 
 -- =============================================
 -- 2. trainees
