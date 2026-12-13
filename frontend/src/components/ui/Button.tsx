@@ -1,23 +1,27 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes } from "react";
+import {
+    buttonClasses,
+    type ButtonSize,
+    type ButtonVariant,
+} from "../../lib/button-styles";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'subtle' | 'danger';
+    variant?: ButtonVariant;
+    size?: ButtonSize;
 }
 
 export default function Button({
-    children,
-    className = '',
-    type = 'button',
-    variant = 'primary',
-    ...buttonProps
+    variant = "primary",
+    size = "md",
+    className,
+    type = "button",
+    ...props
 }: ButtonProps) {
     return (
         <button
-            {...buttonProps}
             type={type}
-            className={`ui-button ui-button--${variant} ${className}`.trim()}
-        >
-            {children}
-        </button>
+            className={buttonClasses(variant, size, className)}
+            {...props}
+        />
     );
 }

@@ -6,6 +6,80 @@ Competition voting platform: React 19 + Vite + Tailwind v4 frontend, Express 5 +
 
 Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `node:24-alpine` / `postgres:17`).
 
+## Product description
+
+### 1. Main idea
+
+A real-time voting web app for a public speaking competition organized at CMC (Cité des métiers et compétences). Each trainee gives a speech, and a committee of English teachers votes on each trainee using 5 criteria:
+
+- Fluency and Pronunciation
+- Body language
+- Content and relevance
+- Organization
+- Confidence
+
+#### Scoring rules
+
+- Each criterion is scored out of 20.
+- A judge's score for a trainee = the average of his 5 criterion scores, so it is also out of 20.
+- A trainee's total result (out of 100) = sum of (each judge's score * 5) / number of judges. Example: with judge scores 16, 14, 15, 17, 13 the total is (16+14+15+17+13) * 5 / 5 = 75/100.
+- The total is always out of 100, whatever the number of judges.
+
+Everything is controlled live by the admin and shown on a big screen in the conference room: the current trainee, each judge's score, the total result, then a "Judges' deliberation" phase, and finally the official ranking and winners.
+
+### 2. Users and roles
+
+- Admin: also a committee member, so he can vote like the others. In addition, he manages trainees and committee accounts, controls the flow of the competition live, and sets the final ranking manually.
+- Committee members (teachers): log in on their own phone or laptop and submit their votes.
+- Audience: watches the main screen (no login, display only).
+
+### 3. Pages and sections
+
+#### Login page
+
+- Username and password, shared by admin and committee.
+- Redirects by role: admin to the admin dashboard, committee to the waiting/voting page.
+
+#### Admin dashboard
+
+- Overview of the competition status (current trainee, who has voted).
+- Trainees CRUD: add, edit, delete, list (first name, last name, pole, field, academic year, photo).
+- Committee CRUD: add, edit, delete, list (first name, last name, username, password, active/inactive).
+- Competition control panel:
+  - "Choose the next trainee" list with a Vote button to open voting for that trainee.
+  - Buttons to control the main screen: Show scores, Show total result, Next trainee.
+  - After the last trainee: a "Start deliberation" button that switches the main screen to the Judges' deliberation page.
+- Admin voting: the admin has access to the same voting form as the committee members (he is a judge too).
+
+#### Final ranking page (admin only)
+
+- Needed because several trainees can get the same total score, so the ranking can't be computed automatically.
+- Lists all trainees with their total scores, sorted by score by default.
+- Admin manually sets the final rank of each trainee (e.g. drag and drop or rank inputs), especially to resolve ties, then saves.
+- A "Show final ranking" / "Show winners" button publishes the result to the main screen.
+
+#### Committee pages
+
+- Waiting page: "Wait for the admin to choose a trainee".
+- Voting form: trainee info plus the 5 criteria (0 to 20 each), with a Submit button and the computed average shown before submitting.
+- "Voted" confirmation state.
+- "You're done" page at the end of the competition.
+
+#### Main screen (conference room display, read-only, real-time)
+
+- Page 1: current trainee (image, full name, field).
+- Page 2: score given by each judge (out of 20), displayed as a horizontal bar chart (one bar per judge, labeled with name and score).
+- Page 3: total result out of 100 (e.g. 75/100).
+- Judges' deliberation page: shown after the last trainee has performed, with a message like "The committee is deliberating", while the admin sets the final ranking.
+- Final page: official ranking of all trainees and the winners (as set by the admin).
+- The screen updates automatically when the admin takes an action (no manual refresh).
+
+### Design requirements
+
+- Elegant and formal mood, like an awards ceremony.
+- Responsive: desktop and mobile for all screens, including login.
+- Large, readable typography for the main screen.
+
 ## Setup and commands
 
 - First run: `cp env/.env.example env/.env`, then `make up`.
@@ -23,7 +97,7 @@ Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `n
 
 - Backend entrypoint is `backend/src/server.ts` (listens on `0.0.0.0:3000`); it imports the Express app default export from `backend/src/index.ts`.
 - Backend is ESM `NodeNext`: relative imports need a `.js` extension even from `.ts` files (e.g. `import app from "./index.js"`), and `verbatimModuleSyntax` requires `import { type Request } from 'express'`-style type imports.
-- Frontend entrypoint is `frontend/src/main.tsx` → `frontend/src/App.tsx`. Tailwind is wired through `@tailwindcss/vite` and imported in `src/index.css`; React Router is installed but unused.
+- Frontend entrypoint is `frontend/src/main.tsx` → `frontend/src/App.tsx`. Tailwind is wired through `@tailwindcss/vite` and imported in `src/index.css`; React Router v8 is set up in `src/App.tsx` as a data router (`createBrowserRouter` from `react-router`, `RouterProvider` from `react-router/dom`) with the route table defined there.
 - `backend/src/db.ts` exposes a `pg` `Pool` from `DATABASE_URL` (Compose sets it on the backend service); `frontend/src/api.ts` is still an empty placeholder. Layers: `routes/` → `controllers/` → `services/` → `repositories/`, with row/DTO types in `types/`, snake_case→camelCase mapping in `mappers/`, Zod request validation in `validations/` applied through `middlewares/validation.middleware.ts` (`validateBody` and `validateParams`), and pg error matching in `utils/helpers.ts` backed by `constants.ts`. Controllers contain no try/catch: errors extend `HttpError` (`bad-request.error.ts`, `not-found.error.ts`, `duplicate-trainee.error.ts`) and are formatted by the global `middlewares/error.middleware.ts` registered after the routes, which returns JSON and maps unknown errors to 500. `GET /api/trainee` returns all trainees; `GET /api/trainee/:id` returns one (404 if missing, 400 if the id is not a positive integer); `POST /api/trainee` creates one from a camelCase JSON body (`firstName`, `lastName`, `fieldOfStudy`, `pole`, `academicYear`) and returns 201, or 409 when a trainee with identical values in all data columns already exists (compared case-insensitively; enforced by the `trainees_unique_data` unique index, with PostgreSQL error 23505 mapped to 409). `PUT /api/trainee/:id` replaces all fields using the same body shape and returns 200, or 400 (bad id/body), 404 (missing), 409 (would duplicate another trainee). `DELETE /api/trainee/:id` returns 204, or 400 (bad id), 404 (missing); related votes are removed by the `votes` foreign key cascade. Committee reads at `/api/committee` include both `COMMITTEE` and `ADMIN` users (the admin can vote) and return `role` in the DTO; create always inserts role `COMMITTEE` and takes `username`, `password`, `firstName`, `lastName`, optional `isActive`; update replaces all fields with an optional `password`; update/delete are committee-only and return 403 for the admin; API create/update hash passwords with scrypt and never return them (the `schema.sql` seed rows intentionally store plaintext passwords for local demo data); duplicate usernames return 409, and deleting a committee referenced by votes returns 409.
 - `env/.env` is gitignored (`env/.env.example` is the tracked template). Compose consumes `DB_NAME`, `DB_USER`, and `DB_PASSWORD`, and derives the backend's `DATABASE_URL` from them; `DB_HOST=localhost` is for host-side clients, while code inside containers must use hostname `postgres`.
 
@@ -31,4 +105,4 @@ Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `n
 
 - `database/init/schema.sql` is mounted into `/docker-entrypoint-initdb.d` and executes only when the `postgres_data` volume is first created.
 - Schema edits do nothing to an existing database. Either apply them manually with `psql` / `make shell`, or reset destructively with `docker compose --env-file env/.env down -v` (deletes all local DB data).
-- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–5 per criterion).
+- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–20 per criterion).

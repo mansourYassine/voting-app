@@ -1,20 +1,101 @@
 @import "tailwindcss";
 
-/* Theme and semantic variables */
-@import './assets/css/theme.css';
+@theme {
+    /* -- TYPOGRAPHY -- */
+    --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Fraunces", ui-serif, Georgia, serif;
 
-/* Typography */
-@import './assets/css/fonts.css';
+    /* -- PRIMARY: GOLD -- */
+    --color-primary-50:  #FFFAE8;
+    --color-primary-100: #FFF2C6;
+    --color-primary-200: #FFE49A;
+    --color-primary-300: #FFD466;
+    --color-primary-400: #FFC32E;
+    --color-primary-500: #F5B40E;
+    --color-primary-600: #D99B0B;
+    --color-primary-700: #B77E08;
+    --color-primary-800: #8E6007;
+    --color-primary-900: #694706;
+    --color-primary-950: #422D05;
 
-body {
-    font-family: var(--font-family);
-    background-color: var(--bg-page);
-    color: var(--text-primary);
-    min-height: 100vh;
+    /* -- SECONDARY: DEEP BLUE -- */
+    --color-secondary-50:  #F0F6FC;
+    --color-secondary-100: #DFECF8;
+    --color-secondary-200: #C2D9EF;
+    --color-secondary-300: #9ABDE0;
+    --color-secondary-400: #6899C8;
+    --color-secondary-500: #3975AA;
+    --color-secondary-600: #1E568A;
+    --color-secondary-700: #0A356D;
+    --color-secondary-800: #082D5D;
+    --color-secondary-900: #08264F;
+    --color-secondary-950: #041A36;
+
+    /* -- NEUTRAL: COOL GRAY -- */
+    --color-neutral-50:  #F8FAFC;
+    --color-neutral-100: #F1F5F9;
+    --color-neutral-200: #E2E8F0;
+    --color-neutral-300: #CBD5E1;
+    --color-neutral-400: #94A3B8;
+    --color-neutral-500: #64748B;
+    --color-neutral-600: #475569;
+    --color-neutral-700: #334155;
+    --color-neutral-800: #1E293B;
+    --color-neutral-900: #0F172A;
+    --color-neutral-950: #020617;
+
+    /* --SEMANTIC COLORS -- */
+    --color-success: #15803D;
+    --color-success-light: #F0FDF4;
+    --color-success-dark: #166534;
+
+    --color-warning: #B45309;
+    --color-warning-light: #FFF7ED;
+    --color-warning-dark: #92400E;
+
+    --color-danger: #DC2626;
+    --color-danger-light: #FEF2F2;
+    --color-danger-dark: #991B1B;
+
+    --color-info: #1D4ED8;
+    --color-info-light: #EFF6FF;
+    --color-info-dark: #1E40AF;
 }
 
-/* Shared admin interface components */
-@import './assets/css/admin-ui.css';
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
 
-/* Trainee management page */
-@import './assets/css/trainees.css';
+    body {
+        @apply bg-neutral-100 font-sans text-neutral-900 antialiased;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply font-display text-secondary-900;
+        font-variation-settings: "SOFT" 0, "WONK" 0;
+    }
+
+    ::selection {
+        background-color: var(--color-primary-200);
+        color: var(--color-secondary-950);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary-500);
+        outline-offset: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
