@@ -6,6 +6,80 @@ Competition voting platform: React 19 + Vite + Tailwind v4 frontend, Express 5 +
 
 Services: frontend `:5173`, backend `:3000`, postgres `:5432` (containers use `node:24-alpine` / `postgres:17`).
 
+## Product description
+
+### 1. Main idea
+
+A real-time voting web app for a public speaking competition organized at CMC (Cité des métiers et compétences). Each trainee gives a speech, and a committee of English teachers votes on each trainee using 5 criteria:
+
+- Fluency and Pronunciation
+- Body language
+- Content and relevance
+- Organization
+- Confidence
+
+#### Scoring rules
+
+- Each criterion is scored out of 20.
+- A judge's score for a trainee = the average of his 5 criterion scores, so it is also out of 20.
+- A trainee's total result (out of 100) = sum of (each judge's score * 5) / number of judges. Example: with judge scores 16, 14, 15, 17, 13 the total is (16+14+15+17+13) * 5 / 5 = 75/100.
+- The total is always out of 100, whatever the number of judges.
+
+Everything is controlled live by the admin and shown on a big screen in the conference room: the current trainee, each judge's score, the total result, then a "Judges' deliberation" phase, and finally the official ranking and winners.
+
+### 2. Users and roles
+
+- Admin: also a committee member, so he can vote like the others. In addition, he manages trainees and committee accounts, controls the flow of the competition live, and sets the final ranking manually.
+- Committee members (teachers): log in on their own phone or laptop and submit their votes.
+- Audience: watches the main screen (no login, display only).
+
+### 3. Pages and sections
+
+#### Login page
+
+- Username and password, shared by admin and committee.
+- Redirects by role: admin to the admin dashboard, committee to the waiting/voting page.
+
+#### Admin dashboard
+
+- Overview of the competition status (current trainee, who has voted).
+- Trainees CRUD: add, edit, delete, list (first name, last name, pole, field, academic year, photo).
+- Committee CRUD: add, edit, delete, list (first name, last name, username, password, active/inactive).
+- Competition control panel:
+  - "Choose the next trainee" list with a Vote button to open voting for that trainee.
+  - Buttons to control the main screen: Show scores, Show total result, Next trainee.
+  - After the last trainee: a "Start deliberation" button that switches the main screen to the Judges' deliberation page.
+- Admin voting: the admin has access to the same voting form as the committee members (he is a judge too).
+
+#### Final ranking page (admin only)
+
+- Needed because several trainees can get the same total score, so the ranking can't be computed automatically.
+- Lists all trainees with their total scores, sorted by score by default.
+- Admin manually sets the final rank of each trainee (e.g. drag and drop or rank inputs), especially to resolve ties, then saves.
+- A "Show final ranking" / "Show winners" button publishes the result to the main screen.
+
+#### Committee pages
+
+- Waiting page: "Wait for the admin to choose a trainee".
+- Voting form: trainee info plus the 5 criteria (0 to 20 each), with a Submit button and the computed average shown before submitting.
+- "Voted" confirmation state.
+- "You're done" page at the end of the competition.
+
+#### Main screen (conference room display, read-only, real-time)
+
+- Page 1: current trainee (image, full name, field).
+- Page 2: score given by each judge (out of 20), displayed as a horizontal bar chart (one bar per judge, labeled with name and score).
+- Page 3: total result out of 100 (e.g. 75/100).
+- Judges' deliberation page: shown after the last trainee has performed, with a message like "The committee is deliberating", while the admin sets the final ranking.
+- Final page: official ranking of all trainees and the winners (as set by the admin).
+- The screen updates automatically when the admin takes an action (no manual refresh).
+
+### Design requirements
+
+- Elegant and formal mood, like an awards ceremony.
+- Responsive: desktop and mobile for all screens, including login.
+- Large, readable typography for the main screen.
+
 ## Setup and commands
 
 - First run: `cp env/.env.example env/.env`, then `make up`.
