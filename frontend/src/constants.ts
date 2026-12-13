@@ -2,7 +2,7 @@ export const ACADEMIC_YEAR_OPTIONS = ['1st Year', '2nd Year', '3rd Year'] as con
 
 export const POLE_OPTIONS = [
     'Industry',
-    'Digital & Artificial Intelligence',
+    'Digital & Intelligence Artificial',
     'Agriculture',
     'Management & Commerce',
     'Tourism, Hospitality & Catering',
