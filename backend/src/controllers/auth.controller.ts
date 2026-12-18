@@ -1,5 +1,9 @@
 import { type Request, type Response } from 'express';
-import { login as loginService } from '../services/auth.service.js';
+import { UnauthorizedError } from '../errors/unauthorized.error.js';
+import {
+    login as loginService,
+    refreshAccessToken,
+} from '../services/auth.service.js';
 import { type LoginInput } from '../types/committee.types.js';
 import {
     REFRESH_COOKIE_NAME,
@@ -19,6 +23,18 @@ export default async function login(
         maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
         path: '/auth',
     });
+
+    res.status(200).json({ accessToken });
+}
+
+export async function refresh(req: Request, res: Response): Promise<void> {
+    const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+
+    if (typeof refreshToken !== 'string') {
+        throw new UnauthorizedError('Refresh token is required');
+    }
+
+    const { accessToken } = await refreshAccessToken(refreshToken);
 
     res.status(200).json({ accessToken });
 }
