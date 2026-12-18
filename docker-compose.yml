@@ -13,6 +13,7 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET environment variable is required}
     volumes:
       - ./backend:/app
 

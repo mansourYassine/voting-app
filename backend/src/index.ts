@@ -4,6 +4,9 @@ import cors from 'cors';
 import { errorHandler } from './middlewares/error.middleware.js';
 import committeesRouter from './routes/committees.route.js';
 import traineesRouter from './routes/trainees.route.js';
+import login from './controllers/auth.controller.js';
+import { validateBody } from './middlewares/validation.middleware.js';
+import { loginSchema } from './validations/auth.validation.js';
 
 const app = express();
 
@@ -13,6 +16,8 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(cookieParser());
+
+app.use('/auth/login', validateBody(loginSchema) , login);
 
 app.use('/api/trainee', traineesRouter);
 app.use('/api/committee', committeesRouter);
