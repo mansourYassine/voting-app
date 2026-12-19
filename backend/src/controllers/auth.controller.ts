@@ -43,6 +43,14 @@ export async function refresh(req: Request, res: Response): Promise<void> {
     res.status(200).json({ accessToken });
 }
 
+export function me(req: Request, res: Response): void {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    res.status(200).json(req.user);
+}
+
 export function logout(_req: Request, res: Response): void {
     res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_OPTIONS);
 

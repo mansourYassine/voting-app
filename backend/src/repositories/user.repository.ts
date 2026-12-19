@@ -5,7 +5,7 @@ export async function findUserByUsername(
     username: string
 ): Promise<UserRow | undefined> {
     const result = await pool.query<UserRow>(
-        `SELECT id, username, password_hash, first_name, last_name, role, is_active
+        `SELECT id, username, password_hash, first_name, last_name, role, is_active, created_at
         FROM users
         WHERE username = $1`,
         [username]
@@ -16,7 +16,7 @@ export async function findUserByUsername(
 
 export async function findUserById(userId: number): Promise<UserRow | undefined> {
     const result = await pool.query<UserRow>(
-        `SELECT id, username, password_hash, first_name, last_name, role, is_active
+        `SELECT id, username, password_hash, first_name, last_name, role, is_active, created_at
         FROM users
         WHERE id = $1`,
         [userId]

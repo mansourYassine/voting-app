@@ -1,4 +1,5 @@
 import { UnauthorizedError } from '../errors/unauthorized.error.js';
+import { mapCommitteeRowToCommittee } from '../mappers/committee.mapper.js';
 import {
     findUserById,
     findUserByUsername,
@@ -6,7 +7,7 @@ import {
 import {
     type AuthTokens,
 } from '../types/auth.types.js';
-import { type LoginInput } from '../types/committee.types.js';
+import { type Committee, type LoginInput } from '../types/committee.types.js';
 import { verifyPassword } from '../utils/password.js';
 import {
     signAccessToken,
@@ -49,4 +50,20 @@ export async function refreshAccessToken(
     return {
         accessToken: signAccessToken(user),
     };
+}
+
+export async function getCurrentUser(accessToken: string): Promise<Committee> {
+    const payload = verifyToken(accessToken);
+
+    if (!payload || payload.type !== 'access') {
+        throw new UnauthorizedError('Invalid access token');
+    }
+
+    const user = await findUserById(payload.sub);
+
+    if (!user || !user.is_active) {
+        throw new UnauthorizedError('Invalid access token');
+    }
+
+    return mapCommitteeRowToCommittee(user);
 }

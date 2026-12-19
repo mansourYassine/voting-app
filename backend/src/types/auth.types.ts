@@ -1,17 +1,19 @@
-import { type CommitteeRole } from './committee.types.js';
+import { type Committee, type CommitteeRow } from './committee.types.js';
 
 /** Shape of a `users` row including the password hash, used only for authentication. */
-export interface UserRow {
-    id: string;
-    username: string;
+export interface UserRow extends CommitteeRow {
     password_hash: string;
-    first_name: string;
-    last_name: string;
-    role: CommitteeRole;
-    is_active: boolean;
 }
 
 export interface AuthTokens {
     accessToken: string;
     refreshToken: string;
+}
+
+declare global {
+    namespace Express {
+        interface Request {
+            user?: Committee;
+        }
+    }
 }
