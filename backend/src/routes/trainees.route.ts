@@ -6,6 +6,8 @@ import {
     getTraineeById,
     updateTrainee,
 } from '../controllers/trainee.controller.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
+import { authorize } from '../middlewares/authorize.middleware.js';
 import { validateBody, validateParams } from '../middlewares/validation.middleware.js';
 import {
     createTraineeSchema,
@@ -14,6 +16,8 @@ import {
 } from '../validations/trainee.validation.js';
 
 const router = express.Router();
+
+router.use(authenticate, authorize('ADMIN'));
 
 router.get('/', getAllTrainees);
 router.get('/:id', validateParams(traineeIdParamsSchema), getTraineeById);
