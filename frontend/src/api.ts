@@ -1,3 +1,9 @@
+import {
+    getAccessToken,
+    notifySessionExpired,
+    setAccessToken,
+} from "./auth/session";
+import { type AuthResponse, type AuthUser, type LoginInput } from "./types/auth";
 import { type FieldError } from "./types/api";
 import {
     type Judge,
@@ -6,7 +12,6 @@ import {
 } from "./types/judge";
 import { type Trainee, type TraineeInput } from "./types/trainee";
 
-/** Every request goes through here, which is where auth headers will be added. */
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(
     /\/$/,
     ""
@@ -68,19 +73,12 @@ async function toApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, message, fieldErrors);
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const headers = new Headers(init.headers);
-
-    if (init.body !== undefined && !headers.has("Content-Type")) {
-        headers.set("Content-Type", "application/json");
-    }
-
+async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
     let response: Response;
 
     try {
         response = await fetch(`${API_BASE_URL}${path}`, {
             ...init,
-            headers,
             credentials: "include",
         });
     } catch (error) {
@@ -100,6 +98,92 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
 
     return (await response.json()) as T;
+}
+
+const NO_TOKEN_PATHS = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
+const NO_REFRESH_PATHS = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
+
+let refreshPromise: Promise<string> | null = null;
+
+async function performRefresh(): Promise<string> {
+    try {
+        const response = await sendRequest<AuthResponse>("/auth/refresh", {
+            method: "POST",
+        });
+
+        setAccessToken(response.accessToken);
+        return response.accessToken;
+    } catch (error: unknown) {
+        notifySessionExpired();
+        throw error;
+    } finally {
+        refreshPromise = null;
+    }
+}
+
+/** Obtains a fresh access token using the refresh cookie, if it is still valid. */
+export function refreshAccessToken(): Promise<string> {
+    if (!refreshPromise) {
+        refreshPromise = performRefresh();
+    }
+
+    return refreshPromise;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const headers = buildHeaders(path, init, getAccessToken());
+
+    try {
+        return await sendRequest<T>(path, { ...init, headers });
+    } catch (error: unknown) {
+        if (
+            error instanceof ApiError &&
+            error.status === 401 &&
+            !NO_REFRESH_PATHS.has(path)
+        ) {
+            const accessToken = await refreshAccessToken();
+            const retryHeaders = buildHeaders(path, init, accessToken);
+
+            return sendRequest<T>(path, { ...init, headers: retryHeaders });
+        }
+
+        throw error;
+    }
+}
+
+function buildHeaders(
+    path: string,
+    init: RequestInit,
+    accessToken: string | null
+): Headers {
+    const headers = new Headers(init.headers);
+
+    if (init.body !== undefined && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+    }
+
+    if (accessToken && !NO_TOKEN_PATHS.has(path)) {
+        headers.set("Authorization", `Bearer ${accessToken}`);
+    }
+
+    return headers;
+}
+
+/* -- Auth -- */
+
+export function login(input: LoginInput): Promise<AuthResponse> {
+    return request<AuthResponse>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(input),
+    });
+}
+
+export async function logout(): Promise<void> {
+    await request<void>("/auth/logout", { method: "POST" });
+}
+
+export function getCurrentUser(signal?: AbortSignal): Promise<AuthUser> {
+    return request<AuthUser>("/auth/me", { signal });
 }
 
 /* -- Trainees -- */
