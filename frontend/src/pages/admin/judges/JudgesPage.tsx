@@ -42,16 +42,17 @@ export default function JudgesPage() {
     useEffect(() => {
         const controller = new AbortController();
 
-        listJudges(controller.signal)
-            .then((data) => {
+        async function load() {
+            try {
+                const data = await listJudges(controller.signal);
+
                 if (controller.signal.aborted) {
                     return;
                 }
 
                 setJudges(data);
                 setStatus("ready");
-            })
-            .catch((error: unknown) => {
+            } catch (error: unknown) {
                 if (controller.signal.aborted) {
                     return;
                 }
@@ -62,7 +63,10 @@ export default function JudgesPage() {
                         : "Could not load the judges panel."
                 );
                 setStatus("error");
-            });
+            }
+        }
+
+        void load();
 
         return () => controller.abort();
     }, [reloadKey]);

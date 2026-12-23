@@ -40,16 +40,17 @@ export default function TraineesPage() {
     useEffect(() => {
         const controller = new AbortController();
 
-        listTrainees(controller.signal)
-            .then((data) => {
+        async function load() {
+            try {
+                const data = await listTrainees(controller.signal);
+
                 if (controller.signal.aborted) {
                     return;
                 }
 
                 setTrainees(data);
                 setStatus("ready");
-            })
-            .catch((error: unknown) => {
+            } catch (error: unknown) {
                 if (controller.signal.aborted) {
                     return;
                 }
@@ -60,7 +61,10 @@ export default function TraineesPage() {
                         : "Could not load the trainee list."
                 );
                 setStatus("error");
-            });
+            }
+        }
+
+        void load();
 
         return () => controller.abort();
     }, [reloadKey]);
