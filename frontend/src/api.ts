@@ -16,6 +16,17 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api
     /\/$/,
     ""
 );
+/**
+ * Auth routes live at the server root (`/auth/...`), while the JSON API is
+ * mounted under `/api`. Derive the root from the configured API URL.
+ */
+const AUTH_BASE_URL = API_BASE_URL.replace(/\/api$/, "");
+
+function resolveRequestUrl(path: string): string {
+    return path.startsWith("/auth/")
+        ? `${AUTH_BASE_URL}${path}`
+        : `${API_BASE_URL}${path}`;
+}
 
 interface ErrorPayload {
     message?: unknown;
@@ -77,7 +88,7 @@ async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
     let response: Response;
 
     try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
+        response = await fetch(resolveRequestUrl(path), {
             ...init,
             credentials: "include",
         });
@@ -114,7 +125,12 @@ async function performRefresh(): Promise<string> {
         setAccessToken(response.accessToken);
         return response.accessToken;
     } catch (error: unknown) {
-        notifySessionExpired();
+        if (getAccessToken() !== null) {
+            notifySessionExpired();
+        } else {
+            setAccessToken(null);
+        }
+
         throw error;
     } finally {
         refreshPromise = null;

@@ -1,12 +1,19 @@
-import { NavLink, Outlet } from "react-router";
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router";
 import {
     RiDashboardLine,
+    RiLogoutBoxRLine,
     RiTeamLine,
     RiTrophyLine,
     RiUserLine,
     type RemixiconComponentType,
 } from "@remixicon/react";
+import { useAuth } from "../../auth/useAuth";
 import { cn } from "../../lib/cn";
+import { fullName } from "../../lib/format";
+import Avatar from "../ui/Avatar";
+import Badge from "../ui/Badge";
+import Button from "../ui/Button";
 import BrandMark from "./BrandMark";
 
 interface NavItem {
@@ -71,6 +78,16 @@ function NavList({ compact = false }: { compact?: boolean }) {
 }
 
 export default function AdminLayout() {
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+    async function handleLogout() {
+        setIsLoggingOut(true);
+        await logout();
+        navigate("/login", { replace: true });
+    }
+
     return (
         <div className="min-h-dvh bg-neutral-100">
             <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -84,14 +101,85 @@ export default function AdminLayout() {
                     >
                         <NavList />
                     </nav>
-                    <p className="mt-auto border-t border-white/10 px-5 py-4 text-xs text-secondary-300">
-                        Admin workspace
-                    </p>
+
+                    {user ? (
+                        <div className="mt-auto border-t border-white/10 px-4 py-4">
+                            <div className="flex items-center gap-3">
+                                <Avatar
+                                    firstName={user.firstName}
+                                    lastName={user.lastName}
+                                    size="sm"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-medium text-white">
+                                        {fullName(user)}
+                                    </p>
+                                    <p className="truncate text-xs text-secondary-300">
+                                        @{user.username}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                                <Badge tone="gold">Admin</Badge>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="px-2.5 text-secondary-200 hover:bg-white/10 hover:text-white"
+                                    onClick={() => {
+                                        void handleLogout();
+                                    }}
+                                    disabled={isLoggingOut}
+                                >
+                                    <RiLogoutBoxRLine
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {isLoggingOut ? "Signing out…" : "Sign out"}
+                                </Button>
+                            </div>
+                        </div>
+                    ) : null}
                 </aside>
 
                 <div className="flex min-h-dvh flex-col">
                     <header className="bg-secondary-950 px-4 py-3 lg:hidden">
-                        <BrandMark compact />
+                        <div className="flex items-center justify-between gap-3">
+                            <BrandMark compact />
+
+                            {user ? (
+                                <div className="flex items-center gap-2">
+                                    <div className="hidden text-right min-[420px]:block">
+                                        <p className="max-w-36 truncate text-xs font-medium text-white">
+                                            {fullName(user)}
+                                        </p>
+                                        <p className="text-[11px] text-secondary-300">
+                                            Admin
+                                        </p>
+                                    </div>
+                                    <Avatar
+                                        firstName={user.firstName}
+                                        lastName={user.lastName}
+                                        size="sm"
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="px-2.5 text-secondary-200 hover:bg-white/10 hover:text-white"
+                                        aria-label="Sign out"
+                                        title="Sign out"
+                                        onClick={() => {
+                                            void handleLogout();
+                                        }}
+                                        disabled={isLoggingOut}
+                                    >
+                                        <RiLogoutBoxRLine
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                    </Button>
+                                </div>
+                            ) : null}
+                        </div>
                         <nav
                             aria-label="Admin sections"
                             className="mt-3 flex gap-2 overflow-x-auto pb-1"

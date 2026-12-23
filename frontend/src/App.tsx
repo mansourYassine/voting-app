@@ -1,7 +1,13 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import AuthProvider from "./auth/AuthProvider";
+import RequireAuth from "./auth/RequireAuth";
+import RequireRole from "./auth/RequireRole";
+import RoleHomeRedirect from "./auth/RoleHomeRedirect";
 import AdminLayout from "./components/layout/AdminLayout";
+import LoginPage from "./pages/LoginPage";
 import NotFound from "./pages/NotFound";
+import CommitteeHomePage from "./pages/committee/CommitteeHomePage";
 import EditJudgePage from "./pages/admin/judges/EditJudgePage";
 import JudgesPage from "./pages/admin/judges/JudgesPage";
 import NewJudgePage from "./pages/admin/judges/NewJudgePage";
@@ -11,42 +17,71 @@ import TraineesPage from "./pages/admin/trainees/TraineesPage";
 
 const router = createBrowserRouter([
     {
+        path: "/login",
+        element: <LoginPage />,
+    },
+    {
         path: "/admin",
-        element: <AdminLayout />,
+        element: <RequireAuth />,
         children: [
             {
-                index: true,
-                element: <Navigate to="/admin/trainees" replace />,
+                element: <RequireRole role="ADMIN" />,
+                children: [
+                    {
+                        element: <AdminLayout />,
+                        children: [
+                            {
+                                index: true,
+                                element: <Navigate to="/admin/trainees" replace />,
+                            },
+                            {
+                                path: "trainees",
+                                element: <TraineesPage />,
+                            },
+                            {
+                                path: "trainees/new",
+                                element: <NewTraineePage />,
+                            },
+                            {
+                                path: "trainees/:id/edit",
+                                element: <EditTraineePage />,
+                            },
+                            {
+                                path: "judges",
+                                element: <JudgesPage />,
+                            },
+                            {
+                                path: "judges/new",
+                                element: <NewJudgePage />,
+                            },
+                            {
+                                path: "judges/:id/edit",
+                                element: <EditJudgePage />,
+                            },
+                        ],
+                    },
+                ],
             },
+        ],
+    },
+    {
+        path: "/committee",
+        element: <RequireAuth />,
+        children: [
             {
-                path: "trainees",
-                element: <TraineesPage />,
-            },
-            {
-                path: "trainees/new",
-                element: <NewTraineePage />,
-            },
-            {
-                path: "trainees/:id/edit",
-                element: <EditTraineePage />,
-            },
-            {
-                path: "judges",
-                element: <JudgesPage />,
-            },
-            {
-                path: "judges/new",
-                element: <NewJudgePage />,
-            },
-            {
-                path: "judges/:id/edit",
-                element: <EditJudgePage />,
+                element: <RequireRole role="COMMITTEE" />,
+                children: [
+                    {
+                        index: true,
+                        element: <CommitteeHomePage />,
+                    },
+                ],
             },
         ],
     },
     {
         path: "/",
-        element: <Navigate to="/admin/trainees" replace />,
+        element: <RoleHomeRedirect />,
     },
     {
         path: "*",
@@ -55,7 +90,11 @@ const router = createBrowserRouter([
 ]);
 
 function App() {
-    return <RouterProvider router={router} />;
+    return (
+        <AuthProvider>
+            <RouterProvider router={router} />
+        </AuthProvider>
+    );
 }
 
 export default App;
