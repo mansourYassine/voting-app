@@ -43,16 +43,17 @@ function EditJudgeFormPage({ judgeId }: { judgeId: number }) {
     useEffect(() => {
         const controller = new AbortController();
 
-        getJudge(judgeId, controller.signal)
-            .then((data) => {
+        async function load() {
+            try {
+                const data = await getJudge(judgeId, controller.signal);
+
                 if (controller.signal.aborted) {
                     return;
                 }
 
                 setJudge(data);
                 setStatus("ready");
-            })
-            .catch((error: unknown) => {
+            } catch (error: unknown) {
                 if (controller.signal.aborted) {
                     return;
                 }
@@ -63,7 +64,10 @@ function EditJudgeFormPage({ judgeId }: { judgeId: number }) {
                         : "Could not load this judge."
                 );
                 setStatus("error");
-            });
+            }
+        }
+
+        void load();
 
         return () => controller.abort();
     }, [judgeId, reloadKey]);

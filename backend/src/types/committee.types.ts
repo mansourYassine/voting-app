@@ -37,3 +37,8 @@ export interface UpdateCommitteeInput {
     isActive: boolean;
     password?: string;
 }
+
+export interface LoginInput {
+    username: string;
+    password: string;
+}

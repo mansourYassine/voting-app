@@ -41,16 +41,17 @@ function EditTraineeForm({ traineeId }: { traineeId: number }) {
     useEffect(() => {
         const controller = new AbortController();
 
-        getTrainee(traineeId, controller.signal)
-            .then((data) => {
+        async function load() {
+            try {
+                const data = await getTrainee(traineeId, controller.signal);
+
                 if (controller.signal.aborted) {
                     return;
                 }
 
                 setTrainee(data);
                 setStatus("ready");
-            })
-            .catch((error: unknown) => {
+            } catch (error: unknown) {
                 if (controller.signal.aborted) {
                     return;
                 }
@@ -61,7 +62,10 @@ function EditTraineeForm({ traineeId }: { traineeId: number }) {
                         : "Could not load this trainee."
                 );
                 setStatus("error");
-            });
+            }
+        }
+
+        void load();
 
         return () => controller.abort();
     }, [traineeId, reloadKey]);

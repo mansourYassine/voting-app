@@ -6,6 +6,8 @@ import {
     getCommitteeById,
     updateCommittee,
 } from '../controllers/committee.controller.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
+import { authorize } from '../middlewares/authorize.middleware.js';
 import { validateBody, validateParams } from '../middlewares/validation.middleware.js';
 import {
     committeeIdParamsSchema,
@@ -14,6 +16,8 @@ import {
 } from '../validations/committee.validation.js';
 
 const router = express.Router();
+
+router.use(authenticate, authorize('ADMIN'));
 
 router.get('/', getAllCommittees);
 router.get('/:id', validateParams(committeeIdParamsSchema), getCommitteeById);

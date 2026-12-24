@@ -1,8 +1,20 @@
 import { Link } from "react-router";
 import { RiArrowLeftLine } from "@remixicon/react";
+import { useAuth } from "../auth/useAuth";
+import { roleHomePath } from "../auth/roles";
 import { buttonClasses } from "../lib/button-styles";
 
 export default function NotFound() {
+    const { status, user } = useAuth();
+    const homePath =
+        status === "authenticated" && user ? roleHomePath(user.role) : "/login";
+    const backLabel =
+        status === "authenticated" && user
+            ? user.role === "ADMIN"
+                ? "Back to the workspace"
+                : "Back to your home"
+            : "Go to sign in";
+
     return (
         <main className="grid min-h-dvh place-items-center bg-secondary-950 px-6 py-16">
             <div className="max-w-md text-center">
@@ -15,9 +27,9 @@ export default function NotFound() {
                 <p className="mt-3 text-sm leading-relaxed text-secondary-300">
                     The page you were looking for has left the auditorium.
                 </p>
-                <Link to="/admin/trainees" className={buttonClasses("primary", "md", "mt-8")}>
+                <Link to={homePath} className={buttonClasses("primary", "md", "mt-8")}>
                     <RiArrowLeftLine aria-hidden="true" className="size-4" />
-                    Back to the workspace
+                    {backLabel}
                 </Link>
             </div>
         </main>

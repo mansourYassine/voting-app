@@ -56,11 +56,15 @@ export function useZodForm<T extends object>({
             return;
         }
 
+        const parsedValues = result.data;
+
         setErrors({});
         setIsSubmitting(true);
 
-        void onSubmit(result.data)
-            .catch((error: unknown) => {
+        async function submit() {
+            try {
+                await onSubmit(parsedValues);
+            } catch (error: unknown) {
                 if (error instanceof ApiError && error.fieldErrors.length > 0) {
                     const fieldErrors = apiErrorsToFieldErrors(error.fieldErrors);
                     setErrors(fieldErrors);
@@ -69,10 +73,12 @@ export function useZodForm<T extends object>({
                 }
 
                 setFormError(errorMessage(error));
-            })
-            .finally(() => {
+            } finally {
                 setIsSubmitting(false);
-            });
+            }
+        }
+
+        void submit();
     };
 
     return { values, errors, formError, isSubmitting, setValue, handleSubmit };

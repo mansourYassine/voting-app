@@ -1,23 +1,18 @@
-import { randomBytes, scrypt } from 'node:crypto';
+import bcrypt from 'bcrypt';
 
-const SALT_BYTES = 16;
-const KEY_BYTES = 64;
+const SALT_ROUNDS = 12;
+
+/** Hashes a password with bcrypt using a random salt. */
+export async function hashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, SALT_ROUNDS);
+}
 
 /**
- * Hashes a password with scrypt using a random salt.
- * Stored format: `scrypt:<salt-hex>:<derived-key-hex>`.
+ * Verifies a password against a stored bcrypt hash.
  */
-export function hashPassword(password: string): Promise<string> {
-    const salt = randomBytes(SALT_BYTES).toString('hex');
-
-    return new Promise((resolve, reject) => {
-        scrypt(password, salt, KEY_BYTES, (error, derivedKey) => {
-            if (error) {
-                reject(error);
-                return;
-            }
-
-            resolve(`scrypt:${salt}:${derivedKey.toString('hex')}`);
-        });
-    });
+export async function verifyPassword(
+    password: string,
+    storedHash: string
+): Promise<boolean> {
+    return bcrypt.compare(password, storedHash);
 }
