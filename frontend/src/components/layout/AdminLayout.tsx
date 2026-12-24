@@ -24,7 +24,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-    { label: "Overview", icon: RiDashboardLine },
+    { label: "Overview", icon: RiDashboardLine, to: "/admin", end: true },
     { label: "Trainees", icon: RiUserLine, to: "/admin/trainees" },
     { label: "Judges", icon: RiTeamLine, to: "/admin/judges" },
     { label: "Final ranking", icon: RiTrophyLine },
