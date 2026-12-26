@@ -1,5 +1,4 @@
-import { io } from 'socket.io-client'
+import { io } from "socket.io-client";
+import { SERVER_BASE_URL } from "../config";
 
-const serverPort = import.meta.env.SERVER_PORT;
-
-export const socket = io(`http://localhost:${serverPort}`, { autoConnect: false });
+export const socket = io(SERVER_BASE_URL, { autoConnect: false });

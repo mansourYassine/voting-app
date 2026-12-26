@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import cors from 'cors';
 import { errorHandler } from './middlewares/error.middleware.js';
+import { CLIENT_ORIGINS } from './config.js';
 import committeesRouter from './routes/committees.route.js';
 import traineesRouter from './routes/trainees.route.js';
 import login, { logout, me, refresh } from './controllers/auth.controller.js';
@@ -12,7 +13,7 @@ import { loginSchema } from './validations/auth.validation.js';
 const app = express();
 
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: CLIENT_ORIGINS,
     credentials: true
 }));
 app.use(express.json());
