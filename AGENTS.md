@@ -125,7 +125,7 @@ Everything is controlled live by the admin and shown on a big screen in the conf
 
 - `database/init/schema.sql` is mounted into `/docker-entrypoint-initdb.d` and executes only when the `postgres_data` volume is first created.
 - Schema edits do nothing to an existing database. Either apply them manually with `psql` / `make shell`, or reset destructively with `docker compose --env-file env/.env down -v` (deletes all local DB data).
-- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–20 per criterion).
+- Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees` (with nullable `photo_url`), `criteria` (ordered by unique `position`), `competitions` (status `ACTIVE`/`COMPLETED`/`STOPPED`, stage `WAITING`/`VOTING`/`SCORES`/`TOTAL`/`DELIBERATION`/`FINAL`, at most one active via partial unique index), snapshot tables `competition_judges` and `competition_trainees` (`completed_at`), `votes` (one per competition + trainee + committee), `vote_details` (points 0–20 per criterion), and `competition_rankings` (unique rank per competition).
 - `schema.sql` creates no seeded users (the old plaintext demo rows were removed); existing databases keep those rows until they are deleted or the volume is reset.
 
 ## Plans

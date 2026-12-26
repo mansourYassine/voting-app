@@ -27,6 +27,7 @@ CREATE TABLE trainees (
     field_of_study VARCHAR(100) NOT NULL,
     pole VARCHAR(100) NOT NULL,
     academic_year VARCHAR(30) NOT NULL,
+    photo_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -63,38 +64,95 @@ VALUES
 
 CREATE TABLE criteria (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name VARCHAR(128) NOT NULL UNIQUE
+    name VARCHAR(128) NOT NULL UNIQUE,
+    position SMALLINT NOT NULL UNIQUE CHECK (position > 0)
 );
 
--- Initial competition criteria
-INSERT INTO criteria (name)
+-- Initial competition criteria, in display/form order
+INSERT INTO criteria (name, position)
 VALUES
-    ('Confidence'),
-    ('Organization'),
-    ('Content and relevance'),
-    ('Body language'),
-    ('Fluency and pronunciation');
+    ('Fluency and pronunciation', 1),
+    ('Body language', 2),
+    ('Content and relevance', 3),
+    ('Organization', 4),
+    ('Confidence', 5);
 
 
 -- =============================================
--- 4. votes: evaluation records
+-- 4. Competitions: live competition state
+-- =============================================
+
+CREATE TYPE competition_status AS ENUM ('ACTIVE', 'COMPLETED', 'STOPPED');
+CREATE TYPE competition_stage AS ENUM (
+    'WAITING',
+    'VOTING',
+    'SCORES',
+    'TOTAL',
+    'DELIBERATION',
+    'FINAL'
+);
+
+CREATE TABLE competitions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    status competition_status NOT NULL DEFAULT 'ACTIVE',
+    stage competition_stage NOT NULL DEFAULT 'WAITING',
+    current_trainee_id BIGINT
+        REFERENCES trainees(id) ON DELETE SET NULL,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ended_at TIMESTAMPTZ,
+    published_at TIMESTAMPTZ,
+    CONSTRAINT competitions_current_trainee_stage CHECK (
+        (stage IN ('VOTING', 'SCORES', 'TOTAL') AND current_trainee_id IS NOT NULL)
+        OR (stage IN ('WAITING', 'DELIBERATION', 'FINAL') AND current_trainee_id IS NULL)
+    )
+);
+
+-- At most one competition can be active at a time
+CREATE UNIQUE INDEX competitions_single_active
+    ON competitions (status)
+    WHERE status = 'ACTIVE';
+
+-- Snapshot of judges eligible to vote in a competition
+CREATE TABLE competition_judges (
+    competition_id BIGINT NOT NULL
+        REFERENCES competitions(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (competition_id, user_id)
+);
+
+-- Snapshot of trainees taking part in a competition
+CREATE TABLE competition_trainees (
+    competition_id BIGINT NOT NULL
+        REFERENCES competitions(id) ON DELETE CASCADE,
+    trainee_id BIGINT NOT NULL
+        REFERENCES trainees(id) ON DELETE CASCADE,
+    completed_at TIMESTAMPTZ,
+    PRIMARY KEY (competition_id, trainee_id)
+);
+
+
+-- =============================================
+-- 5. votes: evaluation records
 -- =============================================
 
 CREATE TABLE votes (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    competition_id BIGINT NOT NULL
+        REFERENCES competitions(id) ON DELETE CASCADE,
     trainee_id BIGINT NOT NULL
         REFERENCES trainees(id) ON DELETE CASCADE,
     committee_id BIGINT NOT NULL
         REFERENCES users(id) ON DELETE RESTRICT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ,
-    -- One evaluation per committee for each trainee
-    CONSTRAINT votes_unique_committee_trainee
-        UNIQUE (trainee_id, committee_id)
+    -- One evaluation per committee for each trainee in a competition
+    CONSTRAINT votes_unique_competition_trainee_committee
+        UNIQUE (competition_id, trainee_id, committee_id)
 );
 
 -- =============================================
--- 5. vote details: points per criteria
+-- 6. vote details: points per criteria
 -- =============================================
 
 CREATE TABLE vote_details (
@@ -107,6 +165,22 @@ CREATE TABLE vote_details (
     points INTEGER NOT NULL CHECK (points >= 0 AND points <= 20),
     -- One vote per criterion in each evaluation
     PRIMARY KEY (vote_id, criterion_id)
+);
+
+-- =============================================
+-- 7. Final ranking per competition
+-- =============================================
+
+CREATE TABLE competition_rankings (
+    competition_id BIGINT NOT NULL
+        REFERENCES competitions(id) ON DELETE CASCADE,
+    trainee_id BIGINT NOT NULL
+        REFERENCES trainees(id) ON DELETE CASCADE,
+    rank INTEGER NOT NULL CHECK (rank > 0),
+    PRIMARY KEY (competition_id, trainee_id),
+    -- Ranks are unique within a competition
+    CONSTRAINT competition_rankings_unique_rank
+        UNIQUE (competition_id, rank)
 );
 
 COMMIT;
