@@ -126,3 +126,21 @@ Everything is controlled live by the admin and shown on a big screen in the conf
 - Schema edits do nothing to an existing database. Either apply them manually with `psql` / `make shell`, or reset destructively with `docker compose --env-file env/.env down -v` (deletes all local DB data).
 - Data model: `users` (role `ADMIN`/`COMMITTEE`), `trainees`, `criteria`, `votes` (one per trainee+committee), `vote_details` (points 0–20 per criterion).
 - `schema.sql` creates no seeded users (the old plaintext demo rows were removed); existing databases keep those rows until they are deleted or the volume is reset.
+
+## Plans
+
+- Feature design plans live in `.opencode/plans/` (`frontend-authentication.md` is implemented; `voting-competition.md` is the agreed voting competition design). Keep the active plan and this file updated as phases land.
+
+## Voting competition (agreed plan — not implemented yet)
+
+The full design (schema, state machine, REST contract, Socket.IO events, pages, photo upload, phases) is in `.opencode/plans/voting-competition.md`. Until it is implemented, treat the following as the agreed direction, not existing behavior:
+
+- **Schema:** add `competitions`, `competition_judges`, `competition_trainees`, `competition_rankings`; scope `votes` by `competition_id`; add `criteria.position` and `trainees.photo_url`. Edit `schema.sql` directly (existing volumes need reset/manual SQL).
+- **State machine (persisted):** status `ACTIVE | COMPLETED | STOPPED`; stage `WAITING | VOTING | SCORES | TOTAL | DELIBERATION | FINAL`. Only one active competition. Start snapshots active judges (admin included) and all trainees.
+- **Flow rules:** admin picks any uncompleted trainee (no switching once voting opens); every snapshot judge must submit before scores can be revealed; judges can update their vote until reveal, which locks voting; deliberation only after all trainees are completed; ranking must cover all trainees with unique ranks and is frozen on publish; `End competition` completes, `Stop competition` aborts with record kept and unlocks setup.
+- **Privacy:** role-filtered snapshots. Non-admin committee never receives score values; admin sees only who voted until reveal; public `/display` receives only revealed/public data.
+- **Transport:** REST mutations under `/api/voting` with Zod + existing auth; Socket.IO namespaces `/competition` (JWT handshake auth, token refresh on reconnect) and public `/display` push full snapshots (`competition:state` / `display:state`). No mutations over sockets.
+- **Scoring/display:** integer criterion points 0–20 in product order; server computes raw scores; UI rounds to whole numbers. Public `/display` is unauthenticated/fullscreen: standby → trainee → judge bar chart → total → deliberation → top-3 podium animation then full ranking.
+- **Frontend routes/layout:** `/admin/voting-dashboard` and final ranking are standalone (not `AdminLayout`); remove Final ranking from sidebar; redirect active-competition setup routes (`/admin`, `/admin/trainees*`, `/admin/judges*`) to `/admin/voting-dashboard`; committee page is state-driven waiting/voting/voted/next/done; add public `/display`.
+- **Photos:** multipart upload via `multer` (host-installed backend dependency), stored in `backend/uploads/trainees/` and served at `/uploads`; `Avatar` supports image with initials fallback.
+- **Current WIP scaffold to replace:** `backend/src/socket/*`, `backend/src/controllers/voting.controller.ts`, `backend/src/routes/voting.route.ts`, `frontend/src/lib/socket.ts`, `frontend/src/pages/admin/voting/VotingDashboard.tsx`, plus uncommitted route/button edits. It lacks auth/rooms, hardcodes `localhost` origins/URLs, has empty/misspelled start handler, and must be reworked in Phase 1.
