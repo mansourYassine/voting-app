@@ -1,0 +1,131 @@
+import { type Queryable } from '../db.js';
+import {
+    type CompetitionJudgeDetailRow,
+    type CompetitionRow,
+    type CompetitionTraineeDetailRow,
+    type CriterionRow,
+} from '../types/voting.types.js';
+
+const COMPETITION_COLUMNS = `id, status, stage, current_trainee_id, started_at, ended_at, published_at`;
+
+export async function findActiveCompetition(
+    client: Queryable
+): Promise<CompetitionRow | undefined> {
+    const result = await client.query<CompetitionRow>(
+        `SELECT ${COMPETITION_COLUMNS}
+        FROM competitions
+        WHERE status = 'ACTIVE'`
+    );
+
+    return result.rows[0];
+}
+
+export async function findActiveJudgeIds(client: Queryable): Promise<string[]> {
+    const result = await client.query<{ id: string }>(
+        `SELECT id
+        FROM users
+        WHERE is_active = TRUE
+          AND role IN ('ADMIN', 'COMMITTEE')
+        ORDER BY id`
+    );
+
+    return result.rows.map((row) => row.id);
+}
+
+export async function findAllTraineeIds(client: Queryable): Promise<string[]> {
+    const result = await client.query<{ id: string }>(
+        `SELECT id
+        FROM trainees
+        ORDER BY id`
+    );
+
+    return result.rows.map((row) => row.id);
+}
+
+export async function insertCompetition(client: Queryable): Promise<CompetitionRow> {
+    const result = await client.query<CompetitionRow>(
+        `INSERT INTO competitions (status, stage)
+        VALUES ('ACTIVE', 'WAITING')
+        RETURNING ${COMPETITION_COLUMNS}`
+    );
+
+    return result.rows[0];
+}
+
+export async function insertJudgeSnapshots(
+    client: Queryable,
+    competitionId: string,
+    judgeIds: string[]
+): Promise<void> {
+    await client.query(
+        `INSERT INTO competition_judges (competition_id, user_id)
+        SELECT $1, unnest($2::bigint[])`,
+        [competitionId, judgeIds]
+    );
+}
+
+export async function insertTraineeSnapshots(
+    client: Queryable,
+    competitionId: string,
+    traineeIds: string[]
+): Promise<void> {
+    await client.query(
+        `INSERT INTO competition_trainees (competition_id, trainee_id)
+        SELECT $1, unnest($2::bigint[])`,
+        [competitionId, traineeIds]
+    );
+}
+
+export async function findCriteria(client: Queryable): Promise<CriterionRow[]> {
+    const result = await client.query<CriterionRow>(
+        `SELECT id, name, position
+        FROM criteria
+        ORDER BY position`
+    );
+
+    return result.rows;
+}
+
+export async function findCompetitionTrainees(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionTraineeDetailRow[]> {
+    const result = await client.query<CompetitionTraineeDetailRow>(
+        `SELECT t.id,
+                t.first_name,
+                t.last_name,
+                t.field_of_study,
+                t.pole,
+                t.academic_year,
+                t.photo_url,
+                ct.completed_at
+        FROM competition_trainees ct
+        JOIN trainees t ON t.id = ct.trainee_id
+        WHERE ct.competition_id = $1
+        ORDER BY t.id`,
+        [competitionId]
+    );
+
+    return result.rows;
+}
+
+export async function findCompetitionJudges(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionJudgeDetailRow[]> {
+    const result = await client.query<CompetitionJudgeDetailRow>(
+        `SELECT u.id,
+                u.username,
+                u.first_name,
+                u.last_name,
+                u.role,
+                FALSE AS has_voted
+        FROM competition_judges cj
+        JOIN users u ON u.id = cj.user_id
+        WHERE cj.competition_id = $1
+        ORDER BY u.id`,
+        [competitionId]
+    );
+
+    return result.rows;
+}

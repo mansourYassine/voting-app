@@ -2,7 +2,7 @@
 
 Scope: complete the backend competition service and REST API **one endpoint at a time**, in vertical slices, before returning to the main voting competition plan.
 
-Status: **in progress** — baseline is ready; endpoints are not implemented yet.
+Status: **in progress** — slice 1 (`POST /api/voting/start`) implemented; awaiting review before slice 2.
 Date: 2026-12-27.
 
 Related plan: `.opencode/plans/voting-competition.md` (Phase 1, third task).
@@ -37,7 +37,7 @@ Reuse existing conventions:
 - [x] `backend/src/types/voting.types.ts`: row types, role-filtered state DTOs, inputs.
   - Extend only as needed; no bulk rewrites.
 - [ ] Local database uses the new schema (reset volume or apply manual SQL before API testing).
-- [ ] Replace the placeholder `POST /api/voting/start` (`501`) in `voting.route.ts` / `voting.controller.ts`.
+- [x] Replace the placeholder `POST /api/voting/start` (`501`) in `voting.route.ts` / `voting.controller.ts`.
 
 ## Files expected to grow incrementally
 

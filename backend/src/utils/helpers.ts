@@ -1,4 +1,5 @@
 import {
+    COMPETITIONS_SINGLE_ACTIVE_CONSTRAINT,
     DUPLICATE_TRAINEE_CONSTRAINT,
     FOREIGN_KEY_VIOLATION,
     UNIQUE_VIOLATION,
@@ -38,4 +39,8 @@ export function isDuplicateUsernameError(error: unknown): boolean {
 
 export function isCommitteeInUseError(error: unknown): boolean {
     return isForeignKeyViolationFor(error, VOTES_COMMITTEE_FK);
+}
+
+export function isActiveCompetitionConflictError(error: unknown): boolean {
+    return isUniqueViolationFor(error, COMPETITIONS_SINGLE_ACTIVE_CONSTRAINT);
 }

@@ -5,6 +5,7 @@ import { errorHandler } from './middlewares/error.middleware.js';
 import { CLIENT_ORIGINS } from './config.js';
 import committeesRouter from './routes/committees.route.js';
 import traineesRouter from './routes/trainees.route.js';
+import votingRouter from './routes/voting.route.js';
 import login, { logout, me, refresh } from './controllers/auth.controller.js';
 import { authenticate } from './middlewares/auth.middleware.js';
 import { validateBody } from './middlewares/validation.middleware.js';
@@ -26,6 +27,7 @@ app.get('/auth/me', authenticate, me);
 
 app.use('/api/trainee', traineesRouter);
 app.use('/api/committee', committeesRouter);
+app.use('/api/voting', votingRouter);
 app.use(errorHandler);
 
 export default app;

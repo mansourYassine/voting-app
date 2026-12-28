@@ -3,6 +3,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 const DUPLICATE_TRAINEE_CONSTRAINT = 'trainees_unique_data';
 const USERS_USERNAME_CONSTRAINT = 'users_username_key';
 const VOTES_COMMITTEE_FK = 'votes_committee_id_fkey';
+const COMPETITIONS_SINGLE_ACTIVE_CONSTRAINT = 'competitions_single_active';
 
 export {
     UNIQUE_VIOLATION,
@@ -10,4 +11,5 @@ export {
     DUPLICATE_TRAINEE_CONSTRAINT,
     USERS_USERNAME_CONSTRAINT,
     VOTES_COMMITTEE_FK,
+    COMPETITIONS_SINGLE_ACTIVE_CONSTRAINT,
 }
