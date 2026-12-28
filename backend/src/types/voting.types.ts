@@ -54,6 +54,13 @@ export interface VoteDetailRow {
     points: number;
 }
 
+/** Own vote details joined with the criteria order. */
+export interface OwnVoteDetailRow {
+    criterion_id: string;
+    points: number;
+    updated_at: Date | null;
+}
+
 export interface CompetitionRankingRow {
     competition_id: string;
     trainee_id: string;

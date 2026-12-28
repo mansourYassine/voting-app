@@ -20,6 +20,20 @@ export async function findActiveCompetition(
     return result.rows[0];
 }
 
+export async function findLatestCompletedCompetition(
+    client: Queryable
+): Promise<CompetitionRow | undefined> {
+    const result = await client.query<CompetitionRow>(
+        `SELECT ${COMPETITION_COLUMNS}
+        FROM competitions
+        WHERE status = 'COMPLETED'
+        ORDER BY ended_at DESC NULLS LAST, id DESC
+        LIMIT 1`
+    );
+
+    return result.rows[0];
+}
+
 export async function findActiveJudgeIds(client: Queryable): Promise<string[]> {
     const result = await client.query<{ id: string }>(
         `SELECT id
@@ -109,6 +123,30 @@ export async function findCompetitionTrainees(
     return result.rows;
 }
 
+export async function findCompetitionTraineeById(
+    client: Queryable,
+    competitionId: string,
+    traineeId: string
+): Promise<CompetitionTraineeDetailRow | undefined> {
+    const result = await client.query<CompetitionTraineeDetailRow>(
+        `SELECT t.id,
+                t.first_name,
+                t.last_name,
+                t.field_of_study,
+                t.pole,
+                t.academic_year,
+                t.photo_url,
+                ct.completed_at
+        FROM competition_trainees ct
+        JOIN trainees t ON t.id = ct.trainee_id
+        WHERE ct.competition_id = $1
+          AND ct.trainee_id = $2`,
+        [competitionId, traineeId]
+    );
+
+    return result.rows[0];
+}
+
 export async function findCompetitionJudges(
     client: Queryable,
     competitionId: string
@@ -119,9 +157,16 @@ export async function findCompetitionJudges(
                 u.first_name,
                 u.last_name,
                 u.role,
-                FALSE AS has_voted
+                EXISTS (
+                    SELECT 1
+                    FROM votes v
+                    WHERE v.competition_id = cj.competition_id
+                      AND v.trainee_id = c.current_trainee_id
+                      AND v.committee_id = cj.user_id
+                ) AS has_voted
         FROM competition_judges cj
         JOIN users u ON u.id = cj.user_id
+        JOIN competitions c ON c.id = cj.competition_id
         WHERE cj.competition_id = $1
         ORDER BY u.id`,
         [competitionId]

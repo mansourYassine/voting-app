@@ -1,4 +1,4 @@
-import { withTransaction } from '../db.js';
+import { pool, type Queryable, withTransaction } from '../db.js';
 import { BadRequestError } from '../errors/bad-request.error.js';
 import { ConflictError } from '../errors/conflict.error.js';
 import {
@@ -6,22 +6,112 @@ import {
     mapCompetitionRowToSummary,
     mapCompetitionTraineeDetailRowToCompetitionTrainee,
     mapCriterionRowToCriterion,
+    mapOwnVoteDetailRowsToOwnVote,
 } from '../mappers/voting.mapper.js';
 import {
     findAllTraineeIds,
     findActiveCompetition,
     findActiveJudgeIds,
     findCompetitionJudges,
+    findCompetitionTraineeById,
     findCompetitionTrainees,
     findCriteria,
+    findLatestCompletedCompetition,
     insertCompetition,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
 } from '../repositories/competition.repository.js';
-import { type AdminCompetitionState } from '../types/voting.types.js';
+import { findOwnVoteDetails } from '../repositories/vote.repository.js';
+import { type Committee } from '../types/committee.types.js';
+import {
+    type AdminCompetitionState,
+    type AdminVotingState,
+    type CommitteeCompetitionState,
+    type CommitteeVotingState,
+    type CompetitionRow,
+} from '../types/voting.types.js';
 import { isActiveCompetitionConflictError } from '../utils/helpers.js';
 
-export async function startCompetition(): Promise<AdminCompetitionState> {
+async function buildAdminState(
+    client: Queryable,
+    competition: CompetitionRow,
+    userId: number
+): Promise<AdminCompetitionState> {
+    const criteriaRows = await findCriteria(client);
+    const traineeRows = await findCompetitionTrainees(client, competition.id);
+    const judgeRows = await findCompetitionJudges(client, competition.id);
+
+    const currentTraineeRow = competition.current_trainee_id
+        ? traineeRows.find(
+              (row) => row.id === competition.current_trainee_id
+          )
+        : undefined;
+    const currentTrainee = currentTraineeRow
+        ? mapCompetitionTraineeDetailRowToCompetitionTrainee(currentTraineeRow)
+        : null;
+
+    const ownVoteRows = currentTraineeRow
+        ? await findOwnVoteDetails(
+              client,
+              competition.id,
+              currentTraineeRow.id,
+              userId
+          )
+        : [];
+
+    return {
+        competition: mapCompetitionRowToSummary(competition, currentTrainee),
+        criteria: criteriaRows.map(mapCriterionRowToCriterion),
+        trainees: traineeRows.map(
+            mapCompetitionTraineeDetailRowToCompetitionTrainee
+        ),
+        judges: judgeRows.map(mapCompetitionJudgeDetailRowToCompetitionJudge),
+        ownVote: mapOwnVoteDetailRowsToOwnVote(ownVoteRows),
+        revealedScores: null,
+        total: null,
+        results: null,
+        ranking: null,
+    };
+}
+
+async function buildCommitteeState(
+    client: Queryable,
+    competition: CompetitionRow,
+    userId: number
+): Promise<CommitteeCompetitionState> {
+    const criteriaRows = await findCriteria(client);
+    const currentTraineeRow = competition.current_trainee_id
+        ? await findCompetitionTraineeById(
+              client,
+              competition.id,
+              competition.current_trainee_id
+          )
+        : undefined;
+    const currentTrainee = currentTraineeRow
+        ? mapCompetitionTraineeDetailRowToCompetitionTrainee(currentTraineeRow)
+        : null;
+
+    const ownVoteRows = currentTraineeRow
+        ? await findOwnVoteDetails(
+              client,
+              competition.id,
+              currentTraineeRow.id,
+              userId
+          )
+        : [];
+    const ownVote = mapOwnVoteDetailRowsToOwnVote(ownVoteRows);
+
+    return {
+        competition: mapCompetitionRowToSummary(competition, currentTrainee),
+        criteria: criteriaRows.map(mapCriterionRowToCriterion),
+        ownVote,
+        hasVoted: ownVote !== null,
+    };
+}
+
+export async function startCompetition(
+    userId: number
+): Promise<AdminCompetitionState> {
     try {
         return await withTransaction(async (client) => {
             const activeCompetition = await findActiveCompetition(client);
@@ -51,31 +141,7 @@ export async function startCompetition(): Promise<AdminCompetitionState> {
             await insertJudgeSnapshots(client, competition.id, judgeIds);
             await insertTraineeSnapshots(client, competition.id, traineeIds);
 
-            const criteriaRows = await findCriteria(client);
-            const traineeRows = await findCompetitionTrainees(
-                client,
-                competition.id
-            );
-            const judgeRows = await findCompetitionJudges(
-                client,
-                competition.id
-            );
-
-            return {
-                competition: mapCompetitionRowToSummary(competition, null),
-                criteria: criteriaRows.map(mapCriterionRowToCriterion),
-                trainees: traineeRows.map(
-                    mapCompetitionTraineeDetailRowToCompetitionTrainee
-                ),
-                judges: judgeRows.map(
-                    mapCompetitionJudgeDetailRowToCompetitionJudge
-                ),
-                ownVote: null,
-                revealedScores: null,
-                total: null,
-                results: null,
-                ranking: null,
-            };
+            return buildAdminState(client, competition, userId);
         });
     } catch (error) {
         if (isActiveCompetitionConflictError(error)) {
@@ -84,4 +150,30 @@ export async function startCompetition(): Promise<AdminCompetitionState> {
 
         throw error;
     }
+}
+
+export async function getVotingState(
+    user: Committee
+): Promise<AdminVotingState | CommitteeVotingState> {
+    const activeCompetition = await findActiveCompetition(pool);
+
+    if (user.role === 'ADMIN') {
+        if (!activeCompetition) {
+            return { competition: null };
+        }
+
+        return buildAdminState(pool, activeCompetition, user.id);
+    }
+
+    if (activeCompetition) {
+        return buildCommitteeState(pool, activeCompetition, user.id);
+    }
+
+    const latestCompleted = await findLatestCompletedCompetition(pool);
+
+    if (!latestCompleted) {
+        return { competition: null };
+    }
+
+    return buildCommitteeState(pool, latestCompleted, user.id);
 }

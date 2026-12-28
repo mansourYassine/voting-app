@@ -2,7 +2,7 @@
 
 Scope: complete the backend competition service and REST API **one endpoint at a time**, in vertical slices, before returning to the main voting competition plan.
 
-Status: **in progress** — slice 1 (`POST /api/voting/start`) implemented; awaiting review before slice 2.
+Status: **in progress** — slices 1–2 (`POST /api/voting/start`, `GET /api/voting/state`) implemented; awaiting review before slice 3.
 Date: 2026-12-27.
 
 Related plan: `.opencode/plans/voting-competition.md` (Phase 1, third task).

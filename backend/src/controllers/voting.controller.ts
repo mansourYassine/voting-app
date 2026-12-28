@@ -1,11 +1,32 @@
 import type { Request, Response } from 'express';
-import { startCompetition as startCompetitionService } from '../services/voting.service.js';
+import { UnauthorizedError } from '../errors/unauthorized.error.js';
+import {
+    getVotingState as getVotingStateService,
+    startCompetition as startCompetitionService,
+} from '../services/voting.service.js';
 
 export async function startCompetition(
-    _req: Request,
+    req: Request,
     res: Response
 ): Promise<void> {
-    const state = await startCompetitionService();
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await startCompetitionService(req.user.id);
 
     res.status(201).json(state);
+}
+
+export async function getVotingState(
+    req: Request,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await getVotingStateService(req.user);
+
+    res.status(200).json(state);
 }

@@ -7,6 +7,8 @@ import {
     type CompetitionTraineeDetailRow,
     type Criterion,
     type CriterionRow,
+    type OwnVote,
+    type OwnVoteDetailRow,
 } from '../types/voting.types.js';
 
 export function mapCompetitionRowToSummary(
@@ -57,5 +59,23 @@ export function mapCompetitionJudgeDetailRowToCompetitionJudge(
         lastName: row.last_name,
         role: row.role,
         hasVoted: row.has_voted,
+    };
+}
+
+export function mapOwnVoteDetailRowsToOwnVote(
+    rows: OwnVoteDetailRow[]
+): OwnVote | null {
+    if (rows.length === 0) {
+        return null;
+    }
+
+    const updatedAt = rows[0].updated_at;
+
+    return {
+        scores: rows.map((row) => ({
+            criterionId: Number(row.criterion_id),
+            points: row.points,
+        })),
+        updatedAt: updatedAt ? updatedAt.toISOString() : null,
     };
 }
