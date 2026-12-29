@@ -20,6 +20,34 @@ export async function findActiveCompetition(
     return result.rows[0];
 }
 
+export async function findActiveCompetitionForUpdate(
+    client: Queryable
+): Promise<CompetitionRow | undefined> {
+    const result = await client.query<CompetitionRow>(
+        `SELECT ${COMPETITION_COLUMNS}
+        FROM competitions
+        WHERE status = 'ACTIVE'
+        FOR UPDATE`
+    );
+
+    return result.rows[0];
+}
+
+export async function stopCompetition(
+    client: Queryable,
+    competitionId: string
+): Promise<void> {
+    await client.query(
+        `UPDATE competitions
+        SET status = 'STOPPED',
+            stage = 'WAITING',
+            current_trainee_id = NULL,
+            ended_at = now()
+        WHERE id = $1`,
+        [competitionId]
+    );
+}
+
 export async function findLatestCompletedCompetition(
     client: Queryable
 ): Promise<CompetitionRow | undefined> {

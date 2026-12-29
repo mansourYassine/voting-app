@@ -11,6 +11,7 @@ import {
 import {
     findAllTraineeIds,
     findActiveCompetition,
+    findActiveCompetitionForUpdate,
     findActiveJudgeIds,
     findCompetitionJudges,
     findCompetitionTraineeById,
@@ -20,12 +21,14 @@ import {
     insertCompetition,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
+    stopCompetition as stopCompetitionRepository,
 } from '../repositories/competition.repository.js';
 import { findOwnVoteDetails } from '../repositories/vote.repository.js';
 import { type Committee } from '../types/committee.types.js';
 import {
     type AdminCompetitionState,
     type AdminVotingState,
+    type IdleVotingState,
     type CommitteeCompetitionState,
     type CommitteeVotingState,
     type CompetitionRow,
@@ -150,6 +153,20 @@ export async function startCompetition(
 
         throw error;
     }
+}
+
+export async function stopCompetition(): Promise<IdleVotingState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (!activeCompetition) {
+            throw new ConflictError('No active competition');
+        }
+
+        await stopCompetitionRepository(client, activeCompetition.id);
+
+        return { competition: null };
+    });
 }
 
 export async function getVotingState(

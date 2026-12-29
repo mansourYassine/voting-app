@@ -3,6 +3,7 @@ import { UnauthorizedError } from '../errors/unauthorized.error.js';
 import {
     getVotingState as getVotingStateService,
     startCompetition as startCompetitionService,
+    stopCompetition as stopCompetitionService,
 } from '../services/voting.service.js';
 
 export async function startCompetition(
@@ -16,6 +17,15 @@ export async function startCompetition(
     const state = await startCompetitionService(req.user.id);
 
     res.status(201).json(state);
+}
+
+export async function stopCompetition(
+    _req: Request,
+    res: Response
+): Promise<void> {
+    const state = await stopCompetitionService();
+
+    res.status(200).json(state);
 }
 
 export async function getVotingState(
