@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/unauthorized.error.js';
 import {
     getVotingState as getVotingStateService,
+    openTrainee as openTraineeService,
     startCompetition as startCompetitionService,
     stopCompetition as stopCompetitionService,
 } from '../services/voting.service.js';
@@ -24,6 +25,19 @@ export async function stopCompetition(
     res: Response
 ): Promise<void> {
     const state = await stopCompetitionService();
+
+    res.status(200).json(state);
+}
+
+export async function openTrainee(
+    req: Request<{ traineeId: string }>,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await openTraineeService(Number(req.params.traineeId), req.user.id);
 
     res.status(200).json(state);
 }

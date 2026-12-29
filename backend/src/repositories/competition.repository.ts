@@ -48,6 +48,23 @@ export async function stopCompetition(
     );
 }
 
+export async function openCompetitionForTrainee(
+    client: Queryable,
+    competitionId: string,
+    traineeId: string
+): Promise<CompetitionRow> {
+    const result = await client.query<CompetitionRow>(
+        `UPDATE competitions
+        SET current_trainee_id = $2,
+            stage = 'VOTING'
+        WHERE id = $1
+        RETURNING ${COMPETITION_COLUMNS}`,
+        [competitionId, traineeId]
+    );
+
+    return result.rows[0];
+}
+
 export async function findLatestCompletedCompetition(
     client: Queryable
 ): Promise<CompetitionRow | undefined> {

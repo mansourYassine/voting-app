@@ -1,6 +1,7 @@
 import { pool, type Queryable, withTransaction } from '../db.js';
 import { BadRequestError } from '../errors/bad-request.error.js';
 import { ConflictError } from '../errors/conflict.error.js';
+import { NotFoundError } from '../errors/not-found.error.js';
 import {
     mapCompetitionJudgeDetailRowToCompetitionJudge,
     mapCompetitionRowToSummary,
@@ -21,6 +22,7 @@ import {
     insertCompetition,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
+    openCompetitionForTrainee,
     stopCompetition as stopCompetitionRepository,
 } from '../repositories/competition.repository.js';
 import { findOwnVoteDetails } from '../repositories/vote.repository.js';
@@ -166,6 +168,49 @@ export async function stopCompetition(): Promise<IdleVotingState> {
         await stopCompetitionRepository(client, activeCompetition.id);
 
         return { competition: null };
+    });
+}
+
+export async function openTrainee(
+    traineeId: number,
+    userId: number
+): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (!activeCompetition) {
+            throw new ConflictError('No active competition');
+        }
+
+        if (activeCompetition.stage !== 'WAITING') {
+            throw new ConflictError(
+                'Voting can only be opened while the competition is waiting'
+            );
+        }
+
+        const trainee = await findCompetitionTraineeById(
+            client,
+            activeCompetition.id,
+            String(traineeId)
+        );
+
+        if (!trainee) {
+            throw new NotFoundError(
+                'Trainee is not part of the active competition'
+            );
+        }
+
+        if (trainee.completed_at !== null) {
+            throw new ConflictError('Trainee has already completed');
+        }
+
+        const competition = await openCompetitionForTrainee(
+            client,
+            activeCompetition.id,
+            String(traineeId)
+        );
+
+        return buildAdminState(client, competition, userId);
     });
 }
 
