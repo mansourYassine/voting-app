@@ -5,7 +5,9 @@ import {
     openTrainee as openTraineeService,
     startCompetition as startCompetitionService,
     stopCompetition as stopCompetitionService,
+    submitCurrentVote as submitCurrentVoteService,
 } from '../services/voting.service.js';
+import { type SubmitVoteInput } from '../types/voting.types.js';
 
 export async function startCompetition(
     req: Request,
@@ -38,6 +40,19 @@ export async function openTrainee(
     }
 
     const state = await openTraineeService(Number(req.params.traineeId), req.user.id);
+
+    res.status(200).json(state);
+}
+
+export async function submitCurrentVote(
+    req: Request<{}, {}, SubmitVoteInput>,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await submitCurrentVoteService(req.body, req.user);
 
     res.status(200).json(state);
 }

@@ -48,6 +48,24 @@ export async function stopCompetition(
     );
 }
 
+export async function isCompetitionJudge(
+    client: Queryable,
+    competitionId: string,
+    userId: number
+): Promise<boolean> {
+    const result = await client.query<{ exists: boolean }>(
+        `SELECT EXISTS (
+            SELECT 1
+            FROM competition_judges
+            WHERE competition_id = $1
+              AND user_id = $2
+        ) AS exists`,
+        [competitionId, userId]
+    );
+
+    return result.rows[0].exists;
+}
+
 export async function openCompetitionForTrainee(
     client: Queryable,
     competitionId: string,

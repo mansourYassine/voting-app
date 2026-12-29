@@ -1,6 +1,7 @@
 import { pool, type Queryable, withTransaction } from '../db.js';
 import { BadRequestError } from '../errors/bad-request.error.js';
 import { ConflictError } from '../errors/conflict.error.js';
+import { ForbiddenError } from '../errors/forbidden.error.js';
 import { NotFoundError } from '../errors/not-found.error.js';
 import {
     mapCompetitionJudgeDetailRowToCompetitionJudge,
@@ -22,10 +23,15 @@ import {
     insertCompetition,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
+    isCompetitionJudge,
     openCompetitionForTrainee,
     stopCompetition as stopCompetitionRepository,
 } from '../repositories/competition.repository.js';
-import { findOwnVoteDetails } from '../repositories/vote.repository.js';
+import {
+    findOwnVoteDetails,
+    replaceVoteDetails,
+    upsertVote,
+} from '../repositories/vote.repository.js';
 import { type Committee } from '../types/committee.types.js';
 import {
     type AdminCompetitionState,
@@ -34,6 +40,7 @@ import {
     type CommitteeCompetitionState,
     type CommitteeVotingState,
     type CompetitionRow,
+    type SubmitVoteInput,
 } from '../types/voting.types.js';
 import { isActiveCompetitionConflictError } from '../utils/helpers.js';
 
@@ -211,6 +218,64 @@ export async function openTrainee(
         );
 
         return buildAdminState(client, competition, userId);
+    });
+}
+
+export async function submitCurrentVote(
+    input: SubmitVoteInput,
+    user: Committee
+): Promise<AdminCompetitionState | CommitteeCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'VOTING' ||
+            activeCompetition.current_trainee_id === null
+        ) {
+            throw new ConflictError('No trainee is currently open for voting');
+        }
+
+        const isJudge = await isCompetitionJudge(
+            client,
+            activeCompetition.id,
+            user.id
+        );
+
+        if (!isJudge) {
+            throw new ForbiddenError(
+                'You are not a judge in the active competition'
+            );
+        }
+
+        const criteria = await findCriteria(client);
+        const expectedIds = new Set(criteria.map((criterion) => Number(criterion.id)));
+        const submittedIds = new Set(
+            input.scores.map((score) => score.criterionId)
+        );
+        const missing = [...expectedIds].filter((id) => !submittedIds.has(id));
+        const unknown = [...submittedIds].filter((id) => !expectedIds.has(id));
+
+        if (missing.length > 0 || unknown.length > 0) {
+            throw new BadRequestError(
+                'Scores must cover exactly every criterion',
+                { missingCriterionIds: missing, unknownCriterionIds: unknown }
+            );
+        }
+
+        const voteId = await upsertVote(
+            client,
+            activeCompetition.id,
+            activeCompetition.current_trainee_id,
+            user.id
+        );
+        await replaceVoteDetails(client, voteId, input.scores);
+
+        if (user.role === 'ADMIN') {
+            return buildAdminState(client, activeCompetition, user.id);
+        }
+
+        return buildCommitteeState(client, activeCompetition, user.id);
     });
 }
 

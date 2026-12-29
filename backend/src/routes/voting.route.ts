@@ -1,14 +1,21 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { authorize } from "../middlewares/authorize.middleware.js";
-import { validateParams } from "../middlewares/validation.middleware.js";
+import {
+    validateBody,
+    validateParams,
+} from "../middlewares/validation.middleware.js";
 import {
     getVotingState,
     openTrainee,
     startCompetition,
     stopCompetition,
+    submitCurrentVote,
 } from "../controllers/voting.controller.js";
-import { openTraineeParamsSchema } from "../validations/voting.validation.js";
+import {
+    openTraineeParamsSchema,
+    submitVoteSchema,
+} from "../validations/voting.validation.js";
 
 const router = Router();
 
@@ -22,6 +29,12 @@ router.post(
     authorize('ADMIN'),
     validateParams(openTraineeParamsSchema),
     openTrainee
+);
+router.put(
+    '/votes/current',
+    authorize('ADMIN', 'COMMITTEE'),
+    validateBody(submitVoteSchema),
+    submitCurrentVote
 );
 
 export default router;
