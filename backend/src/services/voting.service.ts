@@ -8,6 +8,7 @@ import {
     mapCompetitionRowToSummary,
     mapCompetitionTraineeDetailRowToCompetitionTrainee,
     mapCriterionRowToCriterion,
+    mapJudgeScoreAggregateRowToJudgeScore,
     mapOwnVoteDetailRowsToOwnVote,
 } from '../mappers/voting.mapper.js';
 import {
@@ -19,12 +20,14 @@ import {
     findCompetitionTraineeById,
     findCompetitionTrainees,
     findCriteria,
+    findJudgeScoreAggregates,
     findLatestCompletedCompetition,
     insertCompetition,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
     isCompetitionJudge,
     openCompetitionForTrainee,
+    setCompetitionStage,
     stopCompetition as stopCompetitionRepository,
 } from '../repositories/competition.repository.js';
 import {
@@ -40,6 +43,7 @@ import {
     type CommitteeCompetitionState,
     type CommitteeVotingState,
     type CompetitionRow,
+    type JudgeScore,
     type SubmitVoteInput,
 } from '../types/voting.types.js';
 import { isActiveCompetitionConflictError } from '../utils/helpers.js';
@@ -71,6 +75,20 @@ async function buildAdminState(
           )
         : [];
 
+    let revealedScores: JudgeScore[] | null = null;
+
+    if (
+        currentTraineeRow &&
+        (competition.stage === 'SCORES' || competition.stage === 'TOTAL')
+    ) {
+        const scoreRows = await findJudgeScoreAggregates(
+            client,
+            competition.id,
+            currentTraineeRow.id
+        );
+        revealedScores = scoreRows.map(mapJudgeScoreAggregateRowToJudgeScore);
+    }
+
     return {
         competition: mapCompetitionRowToSummary(competition, currentTrainee),
         criteria: criteriaRows.map(mapCriterionRowToCriterion),
@@ -79,7 +97,7 @@ async function buildAdminState(
         ),
         judges: judgeRows.map(mapCompetitionJudgeDetailRowToCompetitionJudge),
         ownVote: mapOwnVoteDetailRowsToOwnVote(ownVoteRows),
-        revealedScores: null,
+        revealedScores,
         total: null,
         results: null,
         ranking: null,
@@ -276,6 +294,41 @@ export async function submitCurrentVote(
         }
 
         return buildCommitteeState(client, activeCompetition, user.id);
+    });
+}
+
+export async function revealScores(userId: number): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'VOTING' ||
+            activeCompetition.current_trainee_id === null
+        ) {
+            throw new ConflictError('Scores can only be revealed while voting');
+        }
+
+        const judges = await findCompetitionJudges(client, activeCompetition.id);
+        const missingVoters = judges.filter((judge) => !judge.has_voted);
+
+        if (missingVoters.length > 0) {
+            const names = missingVoters
+                .map((judge) => `${judge.first_name} ${judge.last_name}`)
+                .join(', ');
+
+            throw new ConflictError(
+                `Cannot reveal scores: ${missingVoters.length} judge(s) have not voted (${names})`
+            );
+        }
+
+        const competition = await setCompetitionStage(
+            client,
+            activeCompetition.id,
+            'SCORES'
+        );
+
+        return buildAdminState(client, competition, userId);
     });
 }
 

@@ -79,6 +79,15 @@ export interface CompetitionTraineeDetailRow {
     completed_at: Date | null;
 }
 
+/** Per-judge criterion points aggregated for the current trainee. */
+export interface JudgeScoreAggregateRow {
+    judge_id: string;
+    first_name: string;
+    last_name: string;
+    total_points: number;
+    criteria_count: number;
+}
+
 /** Snapshot judge joined with its `users` data and voting status. */
 export interface CompetitionJudgeDetailRow {
     id: string;

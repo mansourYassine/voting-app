@@ -7,6 +7,8 @@ import {
     type CompetitionTraineeDetailRow,
     type Criterion,
     type CriterionRow,
+    type JudgeScore,
+    type JudgeScoreAggregateRow,
     type OwnVote,
     type OwnVoteDetailRow,
 } from '../types/voting.types.js';
@@ -59,6 +61,19 @@ export function mapCompetitionJudgeDetailRowToCompetitionJudge(
         lastName: row.last_name,
         role: row.role,
         hasVoted: row.has_voted,
+    };
+}
+
+export function mapJudgeScoreAggregateRowToJudgeScore(
+    row: JudgeScoreAggregateRow
+): JudgeScore {
+    const rawScore = row.total_points / row.criteria_count;
+
+    return {
+        judgeId: Number(row.judge_id),
+        firstName: row.first_name,
+        lastName: row.last_name,
+        score: Math.floor(rawScore + 0.5),
     };
 }
 

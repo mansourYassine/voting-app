@@ -2,8 +2,10 @@ import { type Queryable } from '../db.js';
 import {
     type CompetitionJudgeDetailRow,
     type CompetitionRow,
+    type CompetitionStage,
     type CompetitionTraineeDetailRow,
     type CriterionRow,
+    type JudgeScoreAggregateRow,
 } from '../types/voting.types.js';
 
 const COMPETITION_COLUMNS = `id, status, stage, current_trainee_id, started_at, ended_at, published_at`;
@@ -81,6 +83,48 @@ export async function openCompetitionForTrainee(
     );
 
     return result.rows[0];
+}
+
+export async function setCompetitionStage(
+    client: Queryable,
+    competitionId: string,
+    stage: CompetitionStage
+): Promise<CompetitionRow> {
+    const result = await client.query<CompetitionRow>(
+        `UPDATE competitions
+        SET stage = $2
+        WHERE id = $1
+        RETURNING ${COMPETITION_COLUMNS}`,
+        [competitionId, stage]
+    );
+
+    return result.rows[0];
+}
+
+export async function findJudgeScoreAggregates(
+    client: Queryable,
+    competitionId: string,
+    traineeId: string
+): Promise<JudgeScoreAggregateRow[]> {
+    const result = await client.query<JudgeScoreAggregateRow>(
+        `SELECT u.id AS judge_id,
+                u.first_name,
+                u.last_name,
+                SUM(vd.points)::int AS total_points,
+                COUNT(vd.criterion_id)::int AS criteria_count
+        FROM competition_judges cj
+        JOIN users u ON u.id = cj.user_id
+        JOIN votes v ON v.competition_id = cj.competition_id
+                    AND v.committee_id = cj.user_id
+                    AND v.trainee_id = $2
+        JOIN vote_details vd ON vd.vote_id = v.id
+        WHERE cj.competition_id = $1
+        GROUP BY u.id, u.first_name, u.last_name
+        ORDER BY u.id`,
+        [competitionId, traineeId]
+    );
+
+    return result.rows;
 }
 
 export async function findLatestCompletedCompetition(

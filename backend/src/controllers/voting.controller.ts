@@ -3,6 +3,7 @@ import { UnauthorizedError } from '../errors/unauthorized.error.js';
 import {
     getVotingState as getVotingStateService,
     openTrainee as openTraineeService,
+    revealScores as revealScoresService,
     startCompetition as startCompetitionService,
     stopCompetition as stopCompetitionService,
     submitCurrentVote as submitCurrentVoteService,
@@ -53,6 +54,19 @@ export async function submitCurrentVote(
     }
 
     const state = await submitCurrentVoteService(req.body, req.user);
+
+    res.status(200).json(state);
+}
+
+export async function revealScores(
+    req: Request,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await revealScoresService(req.user.id);
 
     res.status(200).json(state);
 }
