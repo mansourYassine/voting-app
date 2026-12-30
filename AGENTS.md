@@ -20,10 +20,11 @@ A real-time voting web app for a public speaking competition organized at CMC (C
 
 #### Scoring rules
 
-- Each criterion is scored out of 20.
-- A judge's score for a trainee = the average of his 5 criterion scores, so it is also out of 20.
-- A trainee's total result (out of 100) = sum of (each judge's score * 5) / number of judges. Example: with judge scores 16, 14, 15, 17, 13 the total is (16+14+15+17+13) * 5 / 5 = 75/100.
-- The total is always out of 100, whatever the number of judges.
+- Each criterion is scored as an integer from 0 to 20.
+- Raw judge score (out of 20) = (sum of that judge's criterion points for the trainee) / (number of criteria scored, i.e. 5). Display score = that raw average rounded half-up to a whole number (`Math.floor(rawScore + 0.5)`).
+- Raw trainee total (out of 100) = (sum of all criterion points from every snapshot judge for that trainee) / (number of snapshot judges). This is equivalent to `sum(rawJudgeScore * 5) / number of snapshot judges`. Display total = that raw total rounded half-up to a whole number (`Math.floor(rawTotal + 0.5)`).
+- Example: with raw judge scores 16, 14, 15, 17, 13 the total is `(16+14+15+17+13) * 5 / 5 = 75/100`.
+- The total is always out of 100, whatever the number of snapshot judges. Scoring uses raw values server-side; rounding is only for displayed DTO fields.
 
 Everything is controlled live by the admin and shown on a big screen in the conference room: the current trainee, each judge's score, the total result, then a "Judges' deliberation" phase, and finally the official ranking and winners.
 
