@@ -16,6 +16,7 @@ import {
 import {
     completeCompetitionTrainee,
     deleteCompetitionRankings,
+    endCompetition as endCompetitionRepository,
     findAllTraineeIds,
     findActiveCompetition,
     findActiveCompetitionForUpdate,
@@ -592,6 +593,22 @@ export async function publishRanking(
         );
 
         return buildAdminState(client, competition, userId);
+    });
+}
+
+export async function endCompetition(): Promise<IdleVotingState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (!activeCompetition || activeCompetition.stage !== 'FINAL') {
+            throw new ConflictError(
+                'Competition can only be ended once the final ranking is published'
+            );
+        }
+
+        await endCompetitionRepository(client, activeCompetition.id);
+
+        return { competition: null };
     });
 }
 

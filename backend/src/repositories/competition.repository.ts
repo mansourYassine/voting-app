@@ -326,6 +326,22 @@ export async function publishCompetition(
     return result.rows[0];
 }
 
+export async function endCompetition(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionRow> {
+    const result = await client.query<CompetitionRow>(
+        `UPDATE competitions
+        SET status = 'COMPLETED',
+            ended_at = now()
+        WHERE id = $1
+        RETURNING ${COMPETITION_COLUMNS}`,
+        [competitionId]
+    );
+
+    return result.rows[0];
+}
+
 export async function findLatestCompletedCompetition(
     client: Queryable
 ): Promise<CompetitionRow | undefined> {

@@ -6,6 +6,7 @@ import {
     validateParams,
 } from "../middlewares/validation.middleware.js";
 import {
+    endCompetition,
     getVotingState,
     nextTrainee,
     openTrainee,
@@ -54,5 +55,6 @@ router.put(
     saveRanking
 );
 router.post('/publish-ranking', authorize('ADMIN'), publishRanking);
+router.post('/end', authorize('ADMIN'), endCompetition);
 
 export default router;

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/unauthorized.error.js';
 import {
+    endCompetition as endCompetitionService,
     getVotingState as getVotingStateService,
     nextTrainee as nextTraineeService,
     openTrainee as openTraineeService,
@@ -140,6 +141,15 @@ export async function publishRanking(
     }
 
     const state = await publishRankingService(req.user.id);
+
+    res.status(200).json(state);
+}
+
+export async function endCompetition(
+    _req: Request,
+    res: Response
+): Promise<void> {
+    const state = await endCompetitionService();
 
     res.status(200).json(state);
 }
