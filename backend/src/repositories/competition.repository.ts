@@ -1,6 +1,7 @@
 import { type Queryable } from '../db.js';
 import {
     type CompetitionJudgeDetailRow,
+    type CompetitionRankingDetailRow,
     type CompetitionRow,
     type CompetitionStage,
     type CompetitionTraineeDetailRow,
@@ -208,6 +209,66 @@ export async function findCompetitionResults(
         WHERE ct.competition_id = $1
         GROUP BY t.id, ct.completed_at
         ORDER BY total_points DESC, t.first_name, t.last_name, t.id`,
+        [competitionId]
+    );
+
+    return result.rows;
+}
+
+export async function deleteCompetitionRankings(
+    client: Queryable,
+    competitionId: string
+): Promise<void> {
+    await client.query(
+        `DELETE FROM competition_rankings
+        WHERE competition_id = $1`,
+        [competitionId]
+    );
+}
+
+export async function insertCompetitionRankings(
+    client: Queryable,
+    competitionId: string,
+    traineeIds: number[]
+): Promise<void> {
+    await client.query(
+        `INSERT INTO competition_rankings (competition_id, trainee_id, rank)
+        SELECT $1, r.trainee_id, r.position::int
+        FROM unnest($2::bigint[]) WITH ORDINALITY AS r(trainee_id, position)`,
+        [competitionId, traineeIds]
+    );
+}
+
+export async function findCompetitionRankings(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionRankingDetailRow[]> {
+    const result = await client.query<CompetitionRankingDetailRow>(
+        `SELECT t.id,
+                t.first_name,
+                t.last_name,
+                t.field_of_study,
+                t.pole,
+                t.academic_year,
+                t.photo_url,
+                ct.completed_at,
+                r.rank,
+                COALESCE(SUM(vd.points), 0)::int AS total_points,
+                (
+                    SELECT COUNT(*)::int
+                    FROM competition_judges
+                    WHERE competition_id = $1
+                ) AS judge_count
+        FROM competition_rankings r
+        JOIN competition_trainees ct ON ct.competition_id = r.competition_id
+                                    AND ct.trainee_id = r.trainee_id
+        JOIN trainees t ON t.id = r.trainee_id
+        LEFT JOIN votes v ON v.competition_id = r.competition_id
+                         AND v.trainee_id = r.trainee_id
+        LEFT JOIN vote_details vd ON vd.vote_id = v.id
+        WHERE r.competition_id = $1
+        GROUP BY t.id, ct.completed_at, r.rank
+        ORDER BY r.rank`,
         [competitionId]
     );
 

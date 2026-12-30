@@ -1,5 +1,6 @@
 import {
     type CompetitionJudge,
+    type CompetitionRankingDetailRow,
     type CompetitionJudgeDetailRow,
     type CompetitionRow,
     type CompetitionSummary,
@@ -11,6 +12,7 @@ import {
     type JudgeScoreAggregateRow,
     type OwnVote,
     type OwnVoteDetailRow,
+    type RankingEntry,
     type TraineeTotalAggregateRow,
 } from '../types/voting.types.js';
 
@@ -86,6 +88,16 @@ export function mapTraineeTotalAggregateRowToTotal(
     }
 
     return Math.floor(row.total_points / row.judge_count + 0.5);
+}
+
+export function mapCompetitionRankingDetailRowToRankingEntry(
+    row: CompetitionRankingDetailRow
+): RankingEntry {
+    return {
+        rank: row.rank,
+        trainee: mapCompetitionTraineeDetailRowToCompetitionTrainee(row),
+        total: mapTraineeTotalAggregateRowToTotal(row),
+    };
 }
 
 export function mapOwnVoteDetailRowsToOwnVote(

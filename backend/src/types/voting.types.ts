@@ -94,6 +94,11 @@ export interface CompetitionTraineeResultRow extends CompetitionTraineeDetailRow
     judge_count: number;
 }
 
+/** Ranked snapshot trainee joined with aggregated totals. */
+export interface CompetitionRankingDetailRow extends CompetitionTraineeResultRow {
+    rank: number;
+}
+
 /** Total criterion points for one trainee and the snapshot judge count. */
 export interface TraineeTotalAggregateRow {
     total_points: number;

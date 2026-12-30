@@ -7,6 +7,7 @@ import {
     mapCompetitionJudgeDetailRowToCompetitionJudge,
     mapCompetitionRowToSummary,
     mapCompetitionTraineeDetailRowToCompetitionTrainee,
+    mapCompetitionRankingDetailRowToRankingEntry,
     mapCriterionRowToCriterion,
     mapJudgeScoreAggregateRowToJudgeScore,
     mapOwnVoteDetailRowsToOwnVote,
@@ -14,11 +15,13 @@ import {
 } from '../mappers/voting.mapper.js';
 import {
     completeCompetitionTrainee,
+    deleteCompetitionRankings,
     findAllTraineeIds,
     findActiveCompetition,
     findActiveCompetitionForUpdate,
     findActiveJudgeIds,
     findCompetitionJudges,
+    findCompetitionRankings,
     findCompetitionResults,
     findCompetitionTraineeById,
     findCompetitionTrainees,
@@ -27,6 +30,7 @@ import {
     findLatestCompletedCompetition,
     findTraineeTotalAggregate,
     insertCompetition,
+    insertCompetitionRankings,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
     isCompetitionJudge,
@@ -50,6 +54,8 @@ import {
     type CompetitionRow,
     type CompetitionTraineeResultRow,
     type JudgeScore,
+    type RankingEntry,
+    type SaveRankingInput,
     type SubmitVoteInput,
     type TraineeResult,
 } from '../types/voting.types.js';
@@ -112,6 +118,7 @@ async function buildAdminState(
     let revealedScores: JudgeScore[] | null = null;
     let total: number | null = null;
     let results: TraineeResult[] | null = null;
+    let ranking: RankingEntry[] | null = null;
 
     if (
         currentTraineeRow &&
@@ -140,6 +147,15 @@ async function buildAdminState(
     ) {
         const resultRows = await findCompetitionResults(client, competition.id);
         results = buildTraineeResults(resultRows);
+
+        const rankingRows = await findCompetitionRankings(
+            client,
+            competition.id
+        );
+        ranking =
+            rankingRows.length > 0
+                ? rankingRows.map(mapCompetitionRankingDetailRowToRankingEntry)
+                : null;
     }
 
     return {
@@ -153,7 +169,7 @@ async function buildAdminState(
         revealedScores,
         total,
         results,
-        ranking: null,
+        ranking,
     };
 }
 
@@ -474,6 +490,63 @@ export async function startDeliberation(
         );
 
         return buildAdminState(client, competition, userId);
+    });
+}
+
+export async function saveRanking(
+    input: SaveRankingInput,
+    userId: number
+): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'DELIBERATION'
+        ) {
+            throw new ConflictError(
+                'Ranking can only be saved during deliberation'
+            );
+        }
+
+        const traineeRows = await findCompetitionTrainees(
+            client,
+            activeCompetition.id
+        );
+        const snapshotIds = new Set(
+            traineeRows.map((row) => Number(row.id))
+        );
+        const submittedIds = new Set(input.traineeIds);
+        const duplicates = input.traineeIds.filter(
+            (id, index) => input.traineeIds.indexOf(id) !== index
+        );
+        const missing = [...snapshotIds].filter(
+            (id) => !submittedIds.has(id)
+        );
+        const unknown = input.traineeIds.filter(
+            (id) => !snapshotIds.has(id)
+        );
+
+        if (
+            duplicates.length > 0 ||
+            missing.length > 0 ||
+            unknown.length > 0 ||
+            input.traineeIds.length !== snapshotIds.size
+        ) {
+            throw new BadRequestError(
+                'Ranking must include every trainee exactly once',
+                { missingTraineeIds: missing, unknownTraineeIds: unknown }
+            );
+        }
+
+        await deleteCompetitionRankings(client, activeCompetition.id);
+        await insertCompetitionRankings(
+            client,
+            activeCompetition.id,
+            input.traineeIds
+        );
+
+        return buildAdminState(client, activeCompetition, userId);
     });
 }
 

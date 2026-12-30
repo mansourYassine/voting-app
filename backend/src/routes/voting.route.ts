@@ -11,6 +11,7 @@ import {
     openTrainee,
     revealScores,
     revealTotal,
+    saveRanking,
     startCompetition,
     startDeliberation,
     stopCompetition,
@@ -18,6 +19,7 @@ import {
 } from "../controllers/voting.controller.js";
 import {
     openTraineeParamsSchema,
+    saveRankingSchema,
     submitVoteSchema,
 } from "../validations/voting.validation.js";
 
@@ -44,5 +46,11 @@ router.post('/reveal-scores', authorize('ADMIN'), revealScores);
 router.post('/reveal-total', authorize('ADMIN'), revealTotal);
 router.post('/next-trainee', authorize('ADMIN'), nextTrainee);
 router.post('/deliberation', authorize('ADMIN'), startDeliberation);
+router.put(
+    '/ranking',
+    authorize('ADMIN'),
+    validateBody(saveRankingSchema),
+    saveRanking
+);
 
 export default router;

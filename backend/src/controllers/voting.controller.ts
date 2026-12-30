@@ -6,12 +6,16 @@ import {
     openTrainee as openTraineeService,
     revealScores as revealScoresService,
     revealTotal as revealTotalService,
+    saveRanking as saveRankingService,
     startCompetition as startCompetitionService,
     startDeliberation as startDeliberationService,
     stopCompetition as stopCompetitionService,
     submitCurrentVote as submitCurrentVoteService,
 } from '../services/voting.service.js';
-import { type SubmitVoteInput } from '../types/voting.types.js';
+import {
+    type SaveRankingInput,
+    type SubmitVoteInput,
+} from '../types/voting.types.js';
 
 export async function startCompetition(
     req: Request,
@@ -109,6 +113,19 @@ export async function startDeliberation(
     }
 
     const state = await startDeliberationService(req.user.id);
+
+    res.status(200).json(state);
+}
+
+export async function saveRanking(
+    req: Request<{}, {}, SaveRankingInput>,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await saveRankingService(req.body, req.user.id);
 
     res.status(200).json(state);
 }

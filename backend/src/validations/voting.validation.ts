@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { type SubmitVoteInput } from '../types/voting.types.js';
+import {
+    type SaveRankingInput,
+    type SubmitVoteInput,
+} from '../types/voting.types.js';
 
 const positiveIntegerParam = z
     .string()
@@ -26,5 +29,15 @@ export const submitVoteSchema: z.ZodType<SubmitVoteInput> = z.object({
                 new Set(scores.map((score) => score.criterionId)).size ===
                 scores.length,
             { message: 'Duplicate criterion IDs are not allowed' }
+        ),
+});
+
+export const saveRankingSchema: z.ZodType<SaveRankingInput> = z.object({
+    traineeIds: z
+        .array(z.number().int().positive())
+        .min(1)
+        .refine(
+            (ids) => new Set(ids).size === ids.length,
+            { message: 'Duplicate trainee IDs are not allowed' }
         ),
 });
