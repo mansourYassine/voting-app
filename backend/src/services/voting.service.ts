@@ -19,6 +19,7 @@ import {
     findActiveCompetitionForUpdate,
     findActiveJudgeIds,
     findCompetitionJudges,
+    findCompetitionResults,
     findCompetitionTraineeById,
     findCompetitionTrainees,
     findCriteria,
@@ -47,10 +48,39 @@ import {
     type CommitteeCompetitionState,
     type CommitteeVotingState,
     type CompetitionRow,
+    type CompetitionTraineeResultRow,
     type JudgeScore,
     type SubmitVoteInput,
+    type TraineeResult,
 } from '../types/voting.types.js';
 import { isActiveCompetitionConflictError } from '../utils/helpers.js';
+
+function buildTraineeResults(rows: CompetitionTraineeResultRow[]): TraineeResult[] {
+    return rows
+        .map((row) => ({
+            row,
+            rawTotal:
+                row.judge_count > 0 ? row.total_points / row.judge_count : 0,
+        }))
+        .sort((a, b) => {
+            if (b.rawTotal !== a.rawTotal) {
+                return b.rawTotal - a.rawTotal;
+            }
+
+            const aName = `${a.row.first_name} ${a.row.last_name}`.toLowerCase();
+            const bName = `${b.row.first_name} ${b.row.last_name}`.toLowerCase();
+
+            if (aName !== bName) {
+                return aName < bName ? -1 : 1;
+            }
+
+            return Number(a.row.id) - Number(b.row.id);
+        })
+        .map(({ row }) => ({
+            trainee: mapCompetitionTraineeDetailRowToCompetitionTrainee(row),
+            total: mapTraineeTotalAggregateRowToTotal(row),
+        }));
+}
 
 async function buildAdminState(
     client: Queryable,
@@ -81,6 +111,7 @@ async function buildAdminState(
 
     let revealedScores: JudgeScore[] | null = null;
     let total: number | null = null;
+    let results: TraineeResult[] | null = null;
 
     if (
         currentTraineeRow &&
@@ -103,6 +134,14 @@ async function buildAdminState(
         total = mapTraineeTotalAggregateRowToTotal(totalRow);
     }
 
+    if (
+        competition.stage === 'DELIBERATION' ||
+        competition.stage === 'FINAL'
+    ) {
+        const resultRows = await findCompetitionResults(client, competition.id);
+        results = buildTraineeResults(resultRows);
+    }
+
     return {
         competition: mapCompetitionRowToSummary(competition, currentTrainee),
         criteria: criteriaRows.map(mapCriterionRowToCriterion),
@@ -113,7 +152,7 @@ async function buildAdminState(
         ownVote: mapOwnVoteDetailRowsToOwnVote(ownVoteRows),
         revealedScores,
         total,
-        results: null,
+        results,
         ranking: null,
     };
 }
@@ -392,6 +431,46 @@ export async function nextTrainee(userId: number): Promise<AdminCompetitionState
         const competition = await returnCompetitionToWaiting(
             client,
             activeCompetition.id
+        );
+
+        return buildAdminState(client, competition, userId);
+    });
+}
+
+export async function startDeliberation(
+    userId: number
+): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'WAITING' ||
+            activeCompetition.current_trainee_id !== null
+        ) {
+            throw new ConflictError(
+                'Deliberation can only start while waiting between trainees'
+            );
+        }
+
+        const traineeRows = await findCompetitionTrainees(
+            client,
+            activeCompetition.id
+        );
+        const remaining = traineeRows.filter(
+            (row) => row.completed_at === null
+        );
+
+        if (remaining.length > 0) {
+            throw new ConflictError(
+                `Cannot start deliberation: ${remaining.length} trainee(s) have not completed`
+            );
+        }
+
+        const competition = await setCompetitionStage(
+            client,
+            activeCompetition.id,
+            'DELIBERATION'
         );
 
         return buildAdminState(client, competition, userId);

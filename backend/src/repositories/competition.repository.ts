@@ -4,6 +4,7 @@ import {
     type CompetitionRow,
     type CompetitionStage,
     type CompetitionTraineeDetailRow,
+    type CompetitionTraineeResultRow,
     type CriterionRow,
     type JudgeScoreAggregateRow,
     type TraineeTotalAggregateRow,
@@ -178,6 +179,39 @@ export async function returnCompetitionToWaiting(
     );
 
     return result.rows[0];
+}
+
+export async function findCompetitionResults(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionTraineeResultRow[]> {
+    const result = await client.query<CompetitionTraineeResultRow>(
+        `SELECT t.id,
+                t.first_name,
+                t.last_name,
+                t.field_of_study,
+                t.pole,
+                t.academic_year,
+                t.photo_url,
+                ct.completed_at,
+                COALESCE(SUM(vd.points), 0)::int AS total_points,
+                (
+                    SELECT COUNT(*)::int
+                    FROM competition_judges
+                    WHERE competition_id = $1
+                ) AS judge_count
+        FROM competition_trainees ct
+        JOIN trainees t ON t.id = ct.trainee_id
+        LEFT JOIN votes v ON v.competition_id = ct.competition_id
+                         AND v.trainee_id = ct.trainee_id
+        LEFT JOIN vote_details vd ON vd.vote_id = v.id
+        WHERE ct.competition_id = $1
+        GROUP BY t.id, ct.completed_at
+        ORDER BY total_points DESC, t.first_name, t.last_name, t.id`,
+        [competitionId]
+    );
+
+    return result.rows;
 }
 
 export async function findLatestCompletedCompetition(

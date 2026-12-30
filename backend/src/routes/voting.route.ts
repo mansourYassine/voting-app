@@ -12,6 +12,7 @@ import {
     revealScores,
     revealTotal,
     startCompetition,
+    startDeliberation,
     stopCompetition,
     submitCurrentVote,
 } from "../controllers/voting.controller.js";
@@ -42,5 +43,6 @@ router.put(
 router.post('/reveal-scores', authorize('ADMIN'), revealScores);
 router.post('/reveal-total', authorize('ADMIN'), revealTotal);
 router.post('/next-trainee', authorize('ADMIN'), nextTrainee);
+router.post('/deliberation', authorize('ADMIN'), startDeliberation);
 
 export default router;

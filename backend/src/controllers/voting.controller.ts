@@ -7,6 +7,7 @@ import {
     revealScores as revealScoresService,
     revealTotal as revealTotalService,
     startCompetition as startCompetitionService,
+    startDeliberation as startDeliberationService,
     stopCompetition as stopCompetitionService,
     submitCurrentVote as submitCurrentVoteService,
 } from '../services/voting.service.js';
@@ -95,6 +96,19 @@ export async function nextTrainee(
     }
 
     const state = await nextTraineeService(req.user.id);
+
+    res.status(200).json(state);
+}
+
+export async function startDeliberation(
+    req: Request,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await startDeliberationService(req.user.id);
 
     res.status(200).json(state);
 }

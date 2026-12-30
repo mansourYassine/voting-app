@@ -88,6 +88,12 @@ export interface JudgeScoreAggregateRow {
     criteria_count: number;
 }
 
+/** Snapshot trainee joined with aggregated total points and judge count. */
+export interface CompetitionTraineeResultRow extends CompetitionTraineeDetailRow {
+    total_points: number;
+    judge_count: number;
+}
+
 /** Total criterion points for one trainee and the snapshot judge count. */
 export interface TraineeTotalAggregateRow {
     total_points: number;
