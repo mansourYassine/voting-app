@@ -150,6 +150,36 @@ export async function findTraineeTotalAggregate(
     return result.rows[0];
 }
 
+export async function completeCompetitionTrainee(
+    client: Queryable,
+    competitionId: string,
+    traineeId: string
+): Promise<void> {
+    await client.query(
+        `UPDATE competition_trainees
+        SET completed_at = now()
+        WHERE competition_id = $1
+          AND trainee_id = $2`,
+        [competitionId, traineeId]
+    );
+}
+
+export async function returnCompetitionToWaiting(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionRow> {
+    const result = await client.query<CompetitionRow>(
+        `UPDATE competitions
+        SET stage = 'WAITING',
+            current_trainee_id = NULL
+        WHERE id = $1
+        RETURNING ${COMPETITION_COLUMNS}`,
+        [competitionId]
+    );
+
+    return result.rows[0];
+}
+
 export async function findLatestCompletedCompetition(
     client: Queryable
 ): Promise<CompetitionRow | undefined> {

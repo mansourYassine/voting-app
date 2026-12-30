@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/unauthorized.error.js';
 import {
     getVotingState as getVotingStateService,
+    nextTrainee as nextTraineeService,
     openTrainee as openTraineeService,
     revealScores as revealScoresService,
     revealTotal as revealTotalService,
@@ -81,6 +82,19 @@ export async function revealTotal(
     }
 
     const state = await revealTotalService(req.user.id);
+
+    res.status(200).json(state);
+}
+
+export async function nextTrainee(
+    req: Request,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await nextTraineeService(req.user.id);
 
     res.status(200).json(state);
 }

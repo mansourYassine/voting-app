@@ -7,6 +7,7 @@ import {
 } from "../middlewares/validation.middleware.js";
 import {
     getVotingState,
+    nextTrainee,
     openTrainee,
     revealScores,
     revealTotal,
@@ -40,5 +41,6 @@ router.put(
 );
 router.post('/reveal-scores', authorize('ADMIN'), revealScores);
 router.post('/reveal-total', authorize('ADMIN'), revealTotal);
+router.post('/next-trainee', authorize('ADMIN'), nextTrainee);
 
 export default router;

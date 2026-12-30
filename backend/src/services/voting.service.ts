@@ -13,6 +13,7 @@ import {
     mapTraineeTotalAggregateRowToTotal,
 } from '../mappers/voting.mapper.js';
 import {
+    completeCompetitionTrainee,
     findAllTraineeIds,
     findActiveCompetition,
     findActiveCompetitionForUpdate,
@@ -29,6 +30,7 @@ import {
     insertTraineeSnapshots,
     isCompetitionJudge,
     openCompetitionForTrainee,
+    returnCompetitionToWaiting,
     setCompetitionStage,
     stopCompetition as stopCompetitionRepository,
 } from '../repositories/competition.repository.js';
@@ -362,6 +364,34 @@ export async function revealTotal(userId: number): Promise<AdminCompetitionState
             client,
             activeCompetition.id,
             'TOTAL'
+        );
+
+        return buildAdminState(client, competition, userId);
+    });
+}
+
+export async function nextTrainee(userId: number): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'TOTAL' ||
+            activeCompetition.current_trainee_id === null
+        ) {
+            throw new ConflictError(
+                'Next trainee can only be opened after the total is revealed'
+            );
+        }
+
+        await completeCompetitionTrainee(
+            client,
+            activeCompetition.id,
+            activeCompetition.current_trainee_id
+        );
+        const competition = await returnCompetitionToWaiting(
+            client,
+            activeCompetition.id
         );
 
         return buildAdminState(client, competition, userId);
