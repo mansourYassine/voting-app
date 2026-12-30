@@ -342,14 +342,13 @@ export async function endCompetition(
     return result.rows[0];
 }
 
-export async function findLatestCompletedCompetition(
+export async function findLatestCompetition(
     client: Queryable
 ): Promise<CompetitionRow | undefined> {
     const result = await client.query<CompetitionRow>(
         `SELECT ${COMPETITION_COLUMNS}
         FROM competitions
-        WHERE status = 'COMPLETED'
-        ORDER BY ended_at DESC NULLS LAST, id DESC
+        ORDER BY id DESC
         LIMIT 1`
     );
 

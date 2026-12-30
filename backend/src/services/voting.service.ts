@@ -28,7 +28,7 @@ import {
     findCompetitionTrainees,
     findCriteria,
     findJudgeScoreAggregates,
-    findLatestCompletedCompetition,
+    findLatestCompetition,
     findTraineeTotalAggregate,
     getCompetitionRankingCompleteness,
     insertCompetition,
@@ -629,11 +629,11 @@ export async function getVotingState(
         return buildCommitteeState(pool, activeCompetition, user.id);
     }
 
-    const latestCompleted = await findLatestCompletedCompetition(pool);
+    const latestCompetition = await findLatestCompetition(pool);
 
-    if (!latestCompleted) {
+    if (!latestCompetition || latestCompetition.status !== 'COMPLETED') {
         return { competition: null };
     }
 
-    return buildCommitteeState(pool, latestCompleted, user.id);
+    return buildCommitteeState(pool, latestCompetition, user.id);
 }

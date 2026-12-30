@@ -2,7 +2,7 @@
 
 Scope: complete the backend competition service and REST API **one endpoint at a time**, in vertical slices, before returning to the main voting competition plan.
 
-Status: **in progress** — slices 1–12 (`POST /api/voting/start`, `GET /api/voting/state`, `POST /api/voting/stop`, `POST /api/voting/trainees/:traineeId/open`, `PUT /api/voting/votes/current`, `POST /api/voting/reveal-scores`, `POST /api/voting/reveal-total`, `POST /api/voting/next-trainee`, `POST /api/voting/deliberation`, `PUT /api/voting/ranking`, `POST /api/voting/publish-ranking`, `POST /api/voting/end`) implemented; awaiting final review and end-to-end verification.
+Status: **complete** — all 12 endpoint slices (`POST /api/voting/start`, `GET /api/voting/state`, `POST /api/voting/stop`, `POST /api/voting/trainees/:traineeId/open`, `PUT /api/voting/votes/current`, `POST /api/voting/reveal-scores`, `POST /api/voting/reveal-total`, `POST /api/voting/next-trainee`, `POST /api/voting/deliberation`, `PUT /api/voting/ranking`, `POST /api/voting/publish-ranking`, `POST /api/voting/end`) implemented, reviewed, and end-to-end verified.
 Date: 2026-12-27.
 
 Related plan: `.opencode/plans/voting-competition.md` (Phase 1, third task).
@@ -36,7 +36,7 @@ Reuse existing conventions:
 - [x] `database/init/schema.sql`: competitions, snapshots, scoped votes, rankings, criteria positions, trainee photo.
 - [x] `backend/src/types/voting.types.ts`: row types, role-filtered state DTOs, inputs.
   - Extend only as needed; no bulk rewrites.
-- [ ] Local database uses the new schema (reset volume or apply manual SQL before API testing).
+- [x] Local database uses the new schema (reset volume or apply manual SQL before API testing).
 - [x] Replace the placeholder `POST /api/voting/start` (`501`) in `voting.route.ts` / `voting.controller.ts`.
 
 ## Files expected to grow incrementally
@@ -224,9 +224,9 @@ Build the snapshot incrementally as endpoints need fields:
 
 ## Definition of done
 
-- [ ] All 12 endpoint slices implemented and reviewed one by one.
-- [ ] `docker compose --env-file env/.env exec backend npm run build` passes after every slice.
-- [ ] End-to-end REST flow verified against a fresh schema DB with temporary admin + committee accounts (removed afterwards).
-- [ ] Committee responses never expose score values, totals, results, or ranking.
-- [ ] Main plan `.opencode/plans/voting-competition.md` task 3 checkbox marked complete and `AGENTS.md` updated with the finalized voting endpoints/state behavior.
-- [ ] Then move to Phase 1 task 4 (Socket.IO namespaces + snapshots).
+- [x] All 12 endpoint slices implemented and reviewed one by one.
+- [x] `docker compose --env-file env/.env exec backend npm run build` passes after every slice.
+- [x] End-to-end REST flow verified against a fresh schema DB with temporary admin + committee accounts (removed afterwards).
+- [x] Committee responses never expose score values, totals, results, or ranking.
+- [x] Main plan `.opencode/plans/voting-competition.md` task 3 checkbox marked complete and `AGENTS.md` updated with the finalized voting endpoints/state behavior.
+- [x] Then move to Phase 1 task 4 (Socket.IO namespaces + snapshots).

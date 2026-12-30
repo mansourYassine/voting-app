@@ -185,7 +185,7 @@ Photo endpoints: `POST /api/trainee/:id/photo` (ADMIN, multipart `photo`), optio
 
 - [x] Fix config/socket setup: env-based CORS origins (Express + Socket.IO), derive server/socket URL and API base from `VITE_SERVER_URL`, expose `VITE_SERVER_URL` to frontend container, remove unused imports/typos.
 - [x] Update `schema.sql` with competitions, snapshots, scoped votes/rankings, criteria position, trainee photo.
-- [ ] Backend competition types/repository/service/state machine, Zod validations, REST routes/controllers.
+- [x] Backend competition types/repository/service/state machine, Zod validations, REST routes/controllers.
 - [ ] `/competition` authenticated + `/display` public namespaces and role-filtered snapshots.
 - [ ] Frontend competition provider, authenticated socket connection with token refresh, setup redirect guard, route restructuring, sidebar cleanup.
 
