@@ -29,12 +29,14 @@ import {
     findJudgeScoreAggregates,
     findLatestCompletedCompetition,
     findTraineeTotalAggregate,
+    getCompetitionRankingCompleteness,
     insertCompetition,
     insertCompetitionRankings,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
     isCompetitionJudge,
     openCompetitionForTrainee,
+    publishCompetition,
     returnCompetitionToWaiting,
     setCompetitionStage,
     stopCompetition as stopCompetitionRepository,
@@ -547,6 +549,49 @@ export async function saveRanking(
         );
 
         return buildAdminState(client, activeCompetition, userId);
+    });
+}
+
+export async function publishRanking(
+    userId: number
+): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'DELIBERATION'
+        ) {
+            throw new ConflictError(
+                'Ranking can only be published during deliberation'
+            );
+        }
+
+        const completeness = await getCompetitionRankingCompleteness(
+            client,
+            activeCompetition.id
+        );
+
+        if (
+            completeness.snapshot_trainee_count === 0 ||
+            completeness.ranking_count !==
+                completeness.snapshot_trainee_count ||
+            completeness.matched_trainee_count !==
+                completeness.snapshot_trainee_count ||
+            completeness.distinct_rank_count !==
+                completeness.snapshot_trainee_count
+        ) {
+            throw new ConflictError(
+                'A complete ranking must be saved before publishing'
+            );
+        }
+
+        const competition = await publishCompetition(
+            client,
+            activeCompetition.id
+        );
+
+        return buildAdminState(client, competition, userId);
     });
 }
 

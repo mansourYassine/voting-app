@@ -8,6 +8,7 @@ import {
     type CompetitionTraineeResultRow,
     type CriterionRow,
     type JudgeScoreAggregateRow,
+    type RankingCompletenessRow,
     type TraineeTotalAggregateRow,
 } from '../types/voting.types.js';
 
@@ -273,6 +274,56 @@ export async function findCompetitionRankings(
     );
 
     return result.rows;
+}
+
+export async function getCompetitionRankingCompleteness(
+    client: Queryable,
+    competitionId: string
+): Promise<RankingCompletenessRow> {
+    const result = await client.query<RankingCompletenessRow>(
+        `SELECT (
+                    SELECT COUNT(*)::int
+                    FROM competition_rankings
+                    WHERE competition_id = $1
+                ) AS ranking_count,
+                (
+                    SELECT COUNT(DISTINCT rank)::int
+                    FROM competition_rankings
+                    WHERE competition_id = $1
+                ) AS distinct_rank_count,
+                (
+                    SELECT COUNT(*)::int
+                    FROM competition_rankings r
+                    JOIN competition_trainees ct
+                      ON ct.competition_id = r.competition_id
+                     AND ct.trainee_id = r.trainee_id
+                    WHERE r.competition_id = $1
+                ) AS matched_trainee_count,
+                (
+                    SELECT COUNT(*)::int
+                    FROM competition_trainees
+                    WHERE competition_id = $1
+                ) AS snapshot_trainee_count`,
+        [competitionId]
+    );
+
+    return result.rows[0];
+}
+
+export async function publishCompetition(
+    client: Queryable,
+    competitionId: string
+): Promise<CompetitionRow> {
+    const result = await client.query<CompetitionRow>(
+        `UPDATE competitions
+        SET stage = 'FINAL',
+            published_at = now()
+        WHERE id = $1
+        RETURNING ${COMPETITION_COLUMNS}`,
+        [competitionId]
+    );
+
+    return result.rows[0];
 }
 
 export async function findLatestCompletedCompetition(

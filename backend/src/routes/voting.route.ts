@@ -9,6 +9,7 @@ import {
     getVotingState,
     nextTrainee,
     openTrainee,
+    publishRanking,
     revealScores,
     revealTotal,
     saveRanking,
@@ -52,5 +53,6 @@ router.put(
     validateBody(saveRankingSchema),
     saveRanking
 );
+router.post('/publish-ranking', authorize('ADMIN'), publishRanking);
 
 export default router;

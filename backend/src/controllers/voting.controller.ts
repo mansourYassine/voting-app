@@ -4,6 +4,7 @@ import {
     getVotingState as getVotingStateService,
     nextTrainee as nextTraineeService,
     openTrainee as openTraineeService,
+    publishRanking as publishRankingService,
     revealScores as revealScoresService,
     revealTotal as revealTotalService,
     saveRanking as saveRankingService,
@@ -126,6 +127,19 @@ export async function saveRanking(
     }
 
     const state = await saveRankingService(req.body, req.user.id);
+
+    res.status(200).json(state);
+}
+
+export async function publishRanking(
+    req: Request,
+    res: Response
+): Promise<void> {
+    if (!req.user) {
+        throw new UnauthorizedError('Access token is required');
+    }
+
+    const state = await publishRankingService(req.user.id);
 
     res.status(200).json(state);
 }

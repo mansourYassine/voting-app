@@ -94,6 +94,14 @@ export interface CompetitionTraineeResultRow extends CompetitionTraineeDetailRow
     judge_count: number;
 }
 
+/** Counts used to verify a saved ranking covers the snapshot. */
+export interface RankingCompletenessRow {
+    ranking_count: number;
+    distinct_rank_count: number;
+    matched_trainee_count: number;
+    snapshot_trainee_count: number;
+}
+
 /** Ranked snapshot trainee joined with aggregated totals. */
 export interface CompetitionRankingDetailRow extends CompetitionTraineeResultRow {
     rank: number;
