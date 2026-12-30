@@ -9,6 +9,7 @@ import {
     getVotingState,
     openTrainee,
     revealScores,
+    revealTotal,
     startCompetition,
     stopCompetition,
     submitCurrentVote,
@@ -38,5 +39,6 @@ router.put(
     submitCurrentVote
 );
 router.post('/reveal-scores', authorize('ADMIN'), revealScores);
+router.post('/reveal-total', authorize('ADMIN'), revealTotal);
 
 export default router;

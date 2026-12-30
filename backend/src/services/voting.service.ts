@@ -10,6 +10,7 @@ import {
     mapCriterionRowToCriterion,
     mapJudgeScoreAggregateRowToJudgeScore,
     mapOwnVoteDetailRowsToOwnVote,
+    mapTraineeTotalAggregateRowToTotal,
 } from '../mappers/voting.mapper.js';
 import {
     findAllTraineeIds,
@@ -22,6 +23,7 @@ import {
     findCriteria,
     findJudgeScoreAggregates,
     findLatestCompletedCompetition,
+    findTraineeTotalAggregate,
     insertCompetition,
     insertJudgeSnapshots,
     insertTraineeSnapshots,
@@ -76,6 +78,7 @@ async function buildAdminState(
         : [];
 
     let revealedScores: JudgeScore[] | null = null;
+    let total: number | null = null;
 
     if (
         currentTraineeRow &&
@@ -89,6 +92,15 @@ async function buildAdminState(
         revealedScores = scoreRows.map(mapJudgeScoreAggregateRowToJudgeScore);
     }
 
+    if (currentTraineeRow && competition.stage === 'TOTAL') {
+        const totalRow = await findTraineeTotalAggregate(
+            client,
+            competition.id,
+            currentTraineeRow.id
+        );
+        total = mapTraineeTotalAggregateRowToTotal(totalRow);
+    }
+
     return {
         competition: mapCompetitionRowToSummary(competition, currentTrainee),
         criteria: criteriaRows.map(mapCriterionRowToCriterion),
@@ -98,7 +110,7 @@ async function buildAdminState(
         judges: judgeRows.map(mapCompetitionJudgeDetailRowToCompetitionJudge),
         ownVote: mapOwnVoteDetailRowsToOwnVote(ownVoteRows),
         revealedScores,
-        total: null,
+        total,
         results: null,
         ranking: null,
     };
@@ -326,6 +338,30 @@ export async function revealScores(userId: number): Promise<AdminCompetitionStat
             client,
             activeCompetition.id,
             'SCORES'
+        );
+
+        return buildAdminState(client, competition, userId);
+    });
+}
+
+export async function revealTotal(userId: number): Promise<AdminCompetitionState> {
+    return withTransaction(async (client) => {
+        const activeCompetition = await findActiveCompetitionForUpdate(client);
+
+        if (
+            !activeCompetition ||
+            activeCompetition.stage !== 'SCORES' ||
+            activeCompetition.current_trainee_id === null
+        ) {
+            throw new ConflictError(
+                'Total can only be revealed after scores are revealed'
+            );
+        }
+
+        const competition = await setCompetitionStage(
+            client,
+            activeCompetition.id,
+            'TOTAL'
         );
 
         return buildAdminState(client, competition, userId);

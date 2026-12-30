@@ -11,6 +11,7 @@ import {
     type JudgeScoreAggregateRow,
     type OwnVote,
     type OwnVoteDetailRow,
+    type TraineeTotalAggregateRow,
 } from '../types/voting.types.js';
 
 export function mapCompetitionRowToSummary(
@@ -75,6 +76,16 @@ export function mapJudgeScoreAggregateRowToJudgeScore(
         lastName: row.last_name,
         score: Math.floor(rawScore + 0.5),
     };
+}
+
+export function mapTraineeTotalAggregateRowToTotal(
+    row: TraineeTotalAggregateRow
+): number {
+    if (row.judge_count === 0) {
+        return 0;
+    }
+
+    return Math.floor(row.total_points / row.judge_count + 0.5);
 }
 
 export function mapOwnVoteDetailRowsToOwnVote(

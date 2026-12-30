@@ -6,6 +6,7 @@ import {
     type CompetitionTraineeDetailRow,
     type CriterionRow,
     type JudgeScoreAggregateRow,
+    type TraineeTotalAggregateRow,
 } from '../types/voting.types.js';
 
 const COMPETITION_COLUMNS = `id, status, stage, current_trainee_id, started_at, ended_at, published_at`;
@@ -125,6 +126,28 @@ export async function findJudgeScoreAggregates(
     );
 
     return result.rows;
+}
+
+export async function findTraineeTotalAggregate(
+    client: Queryable,
+    competitionId: string,
+    traineeId: string
+): Promise<TraineeTotalAggregateRow> {
+    const result = await client.query<TraineeTotalAggregateRow>(
+        `SELECT COALESCE(SUM(vd.points), 0)::int AS total_points,
+                (
+                    SELECT COUNT(*)::int
+                    FROM competition_judges
+                    WHERE competition_id = $1
+                ) AS judge_count
+        FROM votes v
+        JOIN vote_details vd ON vd.vote_id = v.id
+        WHERE v.competition_id = $1
+          AND v.trainee_id = $2`,
+        [competitionId, traineeId]
+    );
+
+    return result.rows[0];
 }
 
 export async function findLatestCompletedCompetition(
