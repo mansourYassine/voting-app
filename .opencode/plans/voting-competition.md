@@ -1,6 +1,6 @@
 # Voting Competition Plan
 
-Status: **Features 1–4 landed; Features 5–7 remaining** (backend + admin + committee + main screen per feature).
+Status: **Features 1–5 landed; Features 6–7 remaining** (backend + admin + committee + main screen per feature).
 Date: 2026-12-31 (updated from 2026-12-26 design).
 Related: `.opencode/plans/voting-backend-api.md` (complete), `.opencode/plans/frontend-authentication.md` (complete), `.opencode/plans/trainee-photo-upload.md` (complete).
 
@@ -40,7 +40,7 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - [x] Auth (login/refresh/logout/me, guards, role routing) and admin CRUD for trainees/committee.
 - [x] Trainee photo upload/remove backend + static serving + admin form/list/overview (`Avatar`, `photoUrl`).
 
-## Current state after Feature 4
+## Current state after Feature 5
 
 - Backend Socket.IO: `backend/src/socket/competition.handlers.ts` (authenticated `/competition`), `display.handlers.ts` (public `/display`), `broadcast.ts` (role-filtered `competition:state` + public `display:state` after every committed voting mutation); test `voting.handlers.ts` removed.
 - Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback, plus `openTrainee`/`submitVote`/`revealScores`/`revealTotal`/`nextTrainee` mutations), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`, `AdminVotingStage`, shared `VotingForm`, `TraineePortrait`; voting API client functions in `src/api.ts`.
@@ -48,7 +48,8 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - Feature 2 voting flow: lobby Vote buttons open a trainee via `POST /api/voting/trainees/:traineeId/open`; admin VOTING stage shows trainee spotlight, shared voting form (prefilled own vote, submit/update), live voter checklist, and "Show scores" locked until every snapshot judge has voted (the button already calls `reveal-scores`; the SCORES screen itself is Feature 3); committee shows trainee info + photo, voting form, and "Vote recorded" with Edit before reveal, resetting to waiting/next form on stage/trainee change; display shows a large trainee photo/name/field VOTING page. Committee snapshots stay value-free.
 - Feature 3 reveal-scores flow: verified existing backend snapshots/broadcasts already carried rounded admin/display `revealedScores` in `SCORES`, kept committee snapshots value-free, and rejected post-reveal votes with `409` (no backend code changes needed); frontend adds `AdminScoresStage` (read-only per-judge scores, voting locked), committee locked/waiting state, and display SCORES horizontal bar chart with animated bars, plus reconnect/refresh recovery.
 - Feature 4 reveal-total/next flow: verified existing backend snapshots/broadcasts already carried rounded admin/display `total` in `TOTAL`, retained `revealedScores`, kept committee snapshots value-free, and updated completion flags/cleared `currentTrainee` on `next-trainee` (no backend code changes needed); frontend adds "Show total" to `AdminScoresStage`, `AdminTotalStage` (large `/100` total, retained per-judge scores, "Next trainee"), lobby "Start deliberation" placeholder when every snapshot trainee is completed (action wired in Feature 5), committee locked state for `SCORES`/`TOTAL` returning to waiting after next trainee, and display `TOTAL` page with large `/100` total plus compact per-judge scores (lobby copy now says "next speaker").
-- Still to build: Feature 5+ (deliberation/ranking, publish/podium, end states and hardening).
+- Feature 5 deliberation/ranking draft flow: verified existing backend `deliberation` and `PUT /ranking` snapshots/broadcasts already carried admin sorted `results` (rounded totals, raw ordering) and draft `ranking`, kept committee snapshots value-free, exposed only the DELIBERATION state on `/display` (no results/draft), and persisted draft rankings across refresh/reconnect (no backend code changes needed); frontend adds the working lobby "Start deliberation" action (`POST /api/voting/deliberation`, blocked until every snapshot trainee is completed), `AdminDeliberationStage` dashboard state with results overview and link to `/admin/voting-dashboard/ranking`, standalone `FinalRankingPage` (shared `CompetitionHeader` with Stop confirm, default raw-total order, drag-and-drop on desktop, move up/down buttons for mobile, ranks `1..N`, dirty/saved badges, Save draft via `PUT /api/voting/ranking` with error feedback, redirects outside DELIBERATION), committee "You're done" state for DELIBERATION/FINAL, and display "The committee is deliberating" page.
+- Still to build: Feature 6+ (publish ranking/podium and full ranking, end states and hardening).
 
 ## Working rules (feature by feature)
 
@@ -116,14 +117,14 @@ Frontend:
 ## Feature 5 — Deliberation and admin final ranking (draft)
 
 Backend:
-- [ ] Ensure `deliberation` and `PUT /ranking` broadcasts include admin `results` (rounded totals sorted by raw total desc) and draft `ranking`; committee stays value-free; display deliberation state; publishing not yet in this feature.
+- [x] Ensure `deliberation` and `PUT /ranking` broadcasts include admin `results` (rounded totals sorted by raw total desc) and draft `ranking`; committee stays value-free; display deliberation state; publishing not yet in this feature. (Existing snapshots/broadcasts already satisfied this; verified end-to-end, including no draft/results leak to display/committee.)
 
 Frontend:
-- [ ] Admin: "Start deliberation" in lobby (only when all snapshot trainees completed) calls `POST /api/voting/deliberation`; DELIBERATION dashboard state links to final ranking page.
-- [ ] Final ranking page (`/admin/voting-dashboard/ranking`, standalone, not in sidebar): all snapshot trainees with photo + rounded totals, sorted by raw total descending by default; drag-and-drop reorder + move up/down buttons (mobile fallback); ranks `1..N` shown; Save draft (`PUT /api/voting/ranking`) with dirty-state indicator, saved feedback, error handling.
-- [ ] Committee: DELIBERATION shows done/waiting page ("You're done"), no scores.
-- [ ] Display: DELIBERATION page ("The committee is deliberating").
-- [ ] Verify: deliberation blocked until every trainee completed; reorder + save persists and survives refresh/reconnect; display deliberation; committee done.
+- [x] Admin: "Start deliberation" in lobby (only when all snapshot trainees completed) calls `POST /api/voting/deliberation`; DELIBERATION dashboard state links to final ranking page.
+- [x] Final ranking page (`/admin/voting-dashboard/ranking`, standalone, not in sidebar): all snapshot trainees with photo + rounded totals, sorted by raw total descending by default; drag-and-drop reorder + move up/down buttons (mobile fallback); ranks `1..N` shown; Save draft (`PUT /api/voting/ranking`) with dirty-state indicator, saved feedback, error handling.
+- [x] Committee: DELIBERATION shows done/waiting page ("You're done"), no scores.
+- [x] Display: DELIBERATION page ("The committee is deliberating").
+- [x] Verify: deliberation blocked until every trainee completed; reorder + save persists and survives refresh/reconnect; display deliberation; committee done.
 
 ## Feature 6 — Publish ranking + display podium and full ranking
 
