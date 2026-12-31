@@ -68,7 +68,7 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                     className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-primary-500/10 blur-3xl"
                 />
                 <div className="relative max-w-2xl">
-                    <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-secondary-100">
+                    <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/6 px-3 py-1 text-xs font-medium text-secondary-100">
                         <span
                             aria-hidden="true"
                             className="size-1.5 rounded-full bg-primary-400"

@@ -10,6 +10,7 @@ import { useAuth } from "../../auth/useAuth";
 import ConnectionBadge from "../../competition/ConnectionBadge";
 import CompetitionLoadingScreen from "../../competition/CompetitionLoadingScreen";
 import AdminLobby from "../../competition/AdminLobby";
+import AdminScoresStage from "../../competition/AdminScoresStage";
 import AdminVotingStage from "../../competition/AdminVotingStage";
 import { useCompetition } from "../../competition/useCompetition";
 import { fullName } from "../../lib/format";
@@ -193,6 +194,9 @@ export default function VotingDashboardPage() {
                     ) : adminState.competition.stage === "VOTING" &&
                       adminState.competition.currentTrainee !== null ? (
                         <AdminVotingStage state={adminState} />
+                    ) : adminState.competition.stage === "SCORES" &&
+                      adminState.competition.currentTrainee !== null ? (
+                        <AdminScoresStage state={adminState} />
                     ) : (
                         <Panel className="px-6 py-12 text-center">
                             <Badge tone="gold">

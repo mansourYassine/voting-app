@@ -14,6 +14,7 @@ import {
     type CompetitionStage,
     type CompetitionTrainee,
     type DisplayCompetitionState,
+    type JudgeScore,
 } from "../../types/voting";
 
 const STAGE_LABELS: Record<CompetitionStage, string> = {
@@ -82,6 +83,12 @@ export default function DisplayPage() {
                   activeState.competition.currentTrainee ? (
                     <VotingStageView
                         trainee={activeState.competition.currentTrainee}
+                    />
+                ) : activeState.competition.stage === "SCORES" &&
+                  activeState.competition.currentTrainee ? (
+                    <ScoresStageView
+                        trainee={activeState.competition.currentTrainee}
+                        scores={activeState.revealedScores ?? []}
                     />
                 ) : (
                     <LiveStageView state={activeState} />
@@ -211,6 +218,76 @@ function VotingStageView({ trainee }: { trainee: CompetitionTrainee }) {
                     </p>
                 </div>
             </div>
+        </div>
+    );
+}
+
+function ScoresStageView({
+    trainee,
+    scores,
+}: {
+    trainee: CompetitionTrainee;
+    scores: JudgeScore[];
+}) {
+    const rankedScores = [...scores].sort((a, b) => b.score - a.score);
+
+    return (
+        <div className="w-full max-w-6xl">
+            <p className="font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                Scores revealed
+            </p>
+            <h1 className="mt-4 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                {fullName(trainee)}
+            </h1>
+            <p className="mt-3 text-base text-secondary-200 sm:text-lg">
+                {trainee.fieldOfStudy}
+            </p>
+
+            {rankedScores.length === 0 ? (
+                <p className="mt-12 text-base text-secondary-300 sm:text-lg">
+                    The judges’ scores are being prepared.
+                </p>
+            ) : (
+                <ul
+                    aria-label={`Judge scores for ${fullName(trainee)}`}
+                    className="mx-auto mt-10 w-full max-w-5xl space-y-5 text-left sm:mt-12 sm:space-y-6 lg:space-y-7"
+                >
+                    {rankedScores.map((score, index) => {
+                        const percent = Math.min(
+                            100,
+                            Math.max(0, (score.score / 20) * 100)
+                        );
+
+                        return (
+                            <li key={score.judgeId}>
+                                <div className="flex items-baseline justify-between gap-4">
+                                    <p className="min-w-0 truncate text-lg font-medium text-secondary-100 sm:text-2xl lg:text-3xl">
+                                        {fullName(score)}
+                                    </p>
+                                    <p className="shrink-0 font-display text-3xl leading-none font-semibold text-white tabular-nums sm:text-4xl lg:text-5xl">
+                                        {score.score}
+                                        <span className="ml-1 text-sm font-medium text-secondary-300 sm:text-base lg:text-lg">
+                                            /20
+                                        </span>
+                                    </p>
+                                </div>
+                                <div
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-4 overflow-hidden rounded-full bg-white/[0.08] ring-1 ring-white/10 ring-inset sm:h-5 lg:h-6"
+                                >
+                                    <div
+                                        className="score-bar-fill h-full rounded-full bg-gradient-to-r from-primary-600 via-primary-500 to-primary-400"
+                                        style={{
+                                            width: `${percent}%`,
+                                            animationDelay: `${index * 90}ms`,
+                                        }}
+                                    />
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </div>
     );
 }

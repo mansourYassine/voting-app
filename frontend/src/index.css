@@ -2,8 +2,8 @@
 
 @theme {
     /* -- TYPOGRAPHY -- */
-    --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
-    --font-display: "Fraunces", ui-serif, Georgia, serif;
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "IBM Plex Serif", ui-serif, Georgia, serif;
 
     /* -- PRIMARY: GOLD -- */
     --color-primary-50:  #FFFAE8;
@@ -75,7 +75,6 @@
     h2,
     h3 {
         @apply font-display text-secondary-900;
-        font-variation-settings: "SOFT" 0, "WONK" 0;
     }
 
     ::selection {
@@ -159,11 +158,27 @@
     opacity: 0.6;
 }
 
+.score-bar-fill {
+    transform-origin: left center;
+    animation: score-bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes score-bar-grow {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
         animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;

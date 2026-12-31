@@ -4,6 +4,7 @@ import {
     RiCheckboxCircleLine,
     RiEditLine,
     RiHourglassLine,
+    RiLockLine,
     RiLogoutBoxRLine,
 } from "@remixicon/react";
 import { useAuth } from "../../auth/useAuth";
@@ -130,6 +131,7 @@ export default function CommitteeHomePage() {
         activeState !== null &&
         stage === "VOTING" &&
         activeState.competition.currentTrainee !== null;
+    const isLocked = activeState !== null && stage === "SCORES";
 
     return (
         <div className="min-h-dvh bg-neutral-100">
@@ -187,6 +189,16 @@ export default function CommitteeHomePage() {
                         onCancelEdit={() => setEditingKey(null)}
                         onSubmit={handleSubmitVote}
                     />
+                ) : isLocked ? (
+                    <CommitteeLockedView
+                        traineeName={
+                            activeState.competition.currentTrainee
+                                ? fullName(
+                                      activeState.competition.currentTrainee
+                                  )
+                                : null
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col items-center py-10">
                         <Badge tone="gold">
@@ -206,6 +218,29 @@ export default function CommitteeHomePage() {
                     </div>
                 )}
             </main>
+        </div>
+    );
+}
+
+function CommitteeLockedView({ traineeName }: { traineeName: string | null }) {
+    return (
+        <div className="flex flex-col items-center py-10">
+            <div className="grid size-16 place-items-center rounded-full bg-secondary-100 text-secondary-800">
+                <RiLockLine aria-hidden="true" className="size-7" />
+            </div>
+            <Badge tone="navy" className="mt-5">
+                Voting closed
+            </Badge>
+            <h1 className="mt-3 max-w-lg font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+                Votes are locked — waiting for the next speaker
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-600">
+                {traineeName
+                    ? `The scores for ${traineeName} have been revealed. `
+                    : "The scores have been revealed. "}
+                Your vote can no longer be edited. Keep this page open; the
+                next speaker will appear here when voting opens again.
+            </p>
         </div>
     );
 }
