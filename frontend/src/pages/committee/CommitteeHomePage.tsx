@@ -131,7 +131,7 @@ export default function CommitteeHomePage() {
         activeState !== null &&
         stage === "VOTING" &&
         activeState.competition.currentTrainee !== null;
-    const isLocked = activeState !== null && stage === "SCORES";
+    const isLocked = activeState !== null && (stage === "SCORES" || stage === "TOTAL");
 
     return (
         <div className="min-h-dvh bg-neutral-100">
