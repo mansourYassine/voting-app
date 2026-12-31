@@ -1,5 +1,8 @@
 import { createContext } from "react";
-import { type CompetitionVotingState } from "../types/voting";
+import {
+    type CompetitionVotingState,
+    type SubmitVoteInput,
+} from "../types/voting";
 
 export type CompetitionConnectionStatus =
     | "loading"
@@ -14,6 +17,9 @@ export interface CompetitionContextValue {
     hasActiveCompetition: boolean;
     start: () => Promise<void>;
     stop: () => Promise<void>;
+    openTrainee: (traineeId: number) => Promise<void>;
+    submitVote: (input: SubmitVoteInput) => Promise<void>;
+    revealScores: () => Promise<void>;
     reconnect: () => void;
 }
 

@@ -1,20 +1,44 @@
-import { RiTeamLine, RiUserLine } from "@remixicon/react";
+import { useState } from "react";
+import { RiPlayCircleLine, RiTeamLine, RiUserLine } from "@remixicon/react";
+import { ApiError } from "../api";
 import { fullName } from "../lib/format";
 import { type AdminCompetitionState } from "../types/voting";
+import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import Panel from "../components/ui/Panel";
+import { useCompetition } from "./useCompetition";
 
 interface AdminLobbyProps {
     state: AdminCompetitionState;
 }
 
 export default function AdminLobby({ state }: AdminLobbyProps) {
+    const { openTrainee } = useCompetition();
+    const [pendingTraineeId, setPendingTraineeId] = useState<number | null>(null);
+    const [openError, setOpenError] = useState<string | null>(null);
     const completedCount = state.trainees.filter(
         (trainee) => trainee.completed
     ).length;
     const remainingCount = state.trainees.length - completedCount;
+
+    async function handleOpen(traineeId: number) {
+        setOpenError(null);
+        setPendingTraineeId(traineeId);
+
+        try {
+            await openTrainee(traineeId);
+        } catch (error: unknown) {
+            setOpenError(
+                error instanceof ApiError
+                    ? error.message
+                    : "Could not open voting for this speaker."
+            );
+            setPendingTraineeId(null);
+        }
+    }
 
     const heroMessage =
         state.trainees.length === 0
@@ -29,6 +53,12 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
 
     return (
         <div className="space-y-6">
+            {openError ? (
+                <Alert tone="error" title="Couldn’t open voting">
+                    {openError}
+                </Alert>
+            ) : null}
+
             <section
                 aria-labelledby="lobby-title"
                 className="relative overflow-hidden rounded-3xl bg-secondary-950 px-6 py-8 sm:px-9 sm:py-10 lg:px-11 lg:py-12"
@@ -73,7 +103,8 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                         </h2>
                         <p className="mt-1 text-sm leading-relaxed text-neutral-500">
                             The snapshot of speakers for this competition ·{" "}
-                            {completedCount} completed
+                            {completedCount} completed. Open a speaker when the
+                            room is ready.
                         </p>
                     </div>
 
@@ -130,6 +161,24 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                                             {trainee.academicYear}
                                         </span>
                                     </div>
+                                    {trainee.completed ? null : (
+                                        <Button
+                                            size="sm"
+                                            className="shrink-0"
+                                            onClick={() => {
+                                                void handleOpen(trainee.id);
+                                            }}
+                                            disabled={pendingTraineeId !== null}
+                                        >
+                                            <RiPlayCircleLine
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                            {pendingTraineeId === trainee.id
+                                                ? "Opening…"
+                                                : "Vote"}
+                                        </Button>
+                                    )}
                                 </li>
                             ))}
                         </ul>
