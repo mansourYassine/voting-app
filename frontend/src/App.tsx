@@ -10,6 +10,7 @@ import RequireNoActiveCompetition from "./competition/RequireNoActiveCompetition
 import AdminLayout from "./components/layout/AdminLayout";
 import LoginPage from "./pages/LoginPage";
 import NotFound from "./pages/NotFound";
+import FinalRankingPage from "./pages/admin/FinalRankingPage";
 import OverviewPage from "./pages/admin/OverviewPage";
 import VotingDashboardPage from "./pages/admin/VotingDashboardPage";
 import CommitteeHomePage from "./pages/committee/CommitteeHomePage";
@@ -43,6 +44,10 @@ const router = createBrowserRouter([
                             {
                                 path: "voting-dashboard",
                                 element: <VotingDashboardPage />,
+                            },
+                            {
+                                path: "voting-dashboard/ranking",
+                                element: <FinalRankingPage />,
                             },
                         ],
                     },
