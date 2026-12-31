@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { assetUrl } from "../../config";
 import { cn } from "../../lib/cn";
 import { initials } from "../../lib/format";
 
@@ -12,16 +14,38 @@ const SIZES: Record<AvatarSize, string> = {
 interface AvatarProps {
     firstName: string;
     lastName: string;
+    photoUrl?: string | null;
     size?: AvatarSize;
     className?: string;
+    alt?: string;
 }
 
 export default function Avatar({
     firstName,
     lastName,
+    photoUrl,
     size = "md",
     className,
+    alt = "",
 }: AvatarProps) {
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
+    const src = assetUrl(photoUrl);
+
+    if (src && src !== failedUrl) {
+        return (
+            <img
+                src={src}
+                alt={alt}
+                onError={() => setFailedUrl(src)}
+                className={cn(
+                    "inline-block shrink-0 rounded-full bg-neutral-100 object-cover",
+                    SIZES[size],
+                    className
+                )}
+            />
+        );
+    }
+
     return (
         <span
             aria-hidden="true"

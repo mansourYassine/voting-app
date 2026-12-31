@@ -11,7 +11,7 @@ import {
     type JudgeInput,
     type JudgeUpdateInput,
 } from "./types/judge";
-import { type Trainee, type TraineeInput } from "./types/trainee";
+import { type Trainee, type TraineePayload } from "./types/trainee";
 
 
 const AUTH_BASE_URL = SERVER_BASE_URL;
@@ -168,7 +168,11 @@ function buildHeaders(
 ): Headers {
     const headers = new Headers(init.headers);
 
-    if (init.body !== undefined && !headers.has("Content-Type")) {
+    if (
+        init.body !== undefined &&
+        !(init.body instanceof FormData) &&
+        !headers.has("Content-Type")
+    ) {
         headers.set("Content-Type", "application/json");
     }
 
@@ -206,18 +210,45 @@ export function getTrainee(traineeId: number, signal?: AbortSignal): Promise<Tra
     return request<Trainee>(`/trainee/${traineeId}`, { signal });
 }
 
-export function createTrainee(input: TraineeInput): Promise<Trainee> {
+export function createTrainee(input: TraineePayload): Promise<Trainee> {
     return request<Trainee>("/trainee", {
         method: "POST",
-        body: JSON.stringify(input),
+        body: traineeBody(input),
     });
 }
 
-export function updateTrainee(traineeId: number, input: TraineeInput): Promise<Trainee> {
+export function updateTrainee(
+    traineeId: number,
+    input: TraineePayload
+): Promise<Trainee> {
     return request<Trainee>(`/trainee/${traineeId}`, {
         method: "PUT",
-        body: JSON.stringify(input),
+        body: traineeBody(input),
     });
+}
+
+function traineeBody(input: TraineePayload): FormData | string {
+    const { photoFile, removePhoto, ...fields } = input;
+
+    if (!photoFile && !removePhoto) {
+        return JSON.stringify(fields);
+    }
+
+    const body = new FormData();
+
+    for (const [key, value] of Object.entries(fields)) {
+        body.append(key, value);
+    }
+
+    if (photoFile) {
+        body.append("photo", photoFile);
+    }
+
+    if (removePhoto) {
+        body.append("removePhoto", "true");
+    }
+
+    return body;
 }
 
 export function deleteTrainee(traineeId: number): Promise<void> {
