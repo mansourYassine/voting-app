@@ -90,6 +90,13 @@ export default function DisplayPage() {
                         trainee={activeState.competition.currentTrainee}
                         scores={activeState.revealedScores ?? []}
                     />
+                ) : activeState.competition.stage === "TOTAL" &&
+                  activeState.competition.currentTrainee ? (
+                    <TotalStageView
+                        trainee={activeState.competition.currentTrainee}
+                        total={activeState.total ?? 0}
+                        scores={activeState.revealedScores ?? []}
+                    />
                 ) : (
                     <LiveStageView state={activeState} />
                 )}
@@ -174,7 +181,7 @@ function LobbyView() {
                 Competition live
             </p>
             <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl">
-                The first speaker is about to begin.
+                The next speaker is about to begin.
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-secondary-300 sm:text-lg">
                 Please take your seats. The next speaker will be announced on
@@ -288,6 +295,83 @@ function ScoresStageView({
                     })}
                 </ul>
             )}
+        </div>
+    );
+}
+
+function TotalStageView({
+    trainee,
+    total,
+    scores,
+}: {
+    trainee: CompetitionTrainee;
+    total: number;
+    scores: JudgeScore[];
+}) {
+    const rankedScores = [...scores].sort((a, b) => b.score - a.score);
+
+    return (
+        <div className="w-full max-w-6xl">
+            <p className="font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                Total result
+            </p>
+
+            <div className="mt-8 flex flex-col items-center gap-8 sm:gap-10 lg:flex-row lg:justify-center lg:gap-16">
+                <TraineePortrait
+                    firstName={trainee.firstName}
+                    lastName={trainee.lastName}
+                    photoUrl={trainee.photoUrl}
+                    alt={fullName(trainee)}
+                    className="h-56 w-44 rounded-[2rem] text-5xl shadow-2xl ring-4 ring-white/10 sm:h-72 sm:w-56 sm:text-7xl lg:h-96 lg:w-80 lg:text-8xl"
+                />
+                <div className="max-w-2xl">
+                    <h1 className="font-display text-4xl leading-[1.04] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                        {fullName(trainee)}
+                    </h1>
+                    <p className="mt-3 text-base text-secondary-200 sm:text-lg">
+                        {trainee.fieldOfStudy}
+                    </p>
+                    <div
+                        aria-hidden="true"
+                        className="mx-auto mt-6 h-px w-20 bg-primary-500/50 lg:mx-0"
+                    />
+                    <div className="total-reveal mt-6">
+                        <p className="text-xs font-medium tracking-[0.25em] text-secondary-300 uppercase sm:text-sm">
+                            Combined result
+                        </p>
+                        <p className="mt-2 flex items-baseline justify-center gap-2 font-display text-8xl leading-none font-semibold tracking-tight text-white tabular-nums sm:text-9xl lg:justify-start lg:text-[10rem]">
+                            {total}
+                            <span className="text-2xl font-medium text-primary-300 sm:text-3xl lg:text-4xl">
+                                /100
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {rankedScores.length > 0 ? (
+                <ul
+                    aria-label={`Judge scores for ${fullName(trainee)}`}
+                    className="mx-auto mt-10 flex w-full max-w-5xl flex-wrap items-stretch justify-center gap-3 sm:mt-12 sm:gap-4"
+                >
+                    {rankedScores.map((score) => (
+                        <li
+                            key={score.judgeId}
+                            className="flex min-w-40 flex-1 items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 sm:max-w-64 sm:px-5 sm:py-4"
+                        >
+                            <span className="min-w-0 truncate text-sm font-medium text-secondary-100 sm:text-base">
+                                {fullName(score)}
+                            </span>
+                            <span className="shrink-0 font-display text-xl leading-none font-semibold text-white tabular-nums sm:text-2xl">
+                                {score.score}
+                                <span className="ml-0.5 text-xs font-medium text-secondary-300">
+                                    /20
+                                </span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
         </div>
     );
 }
