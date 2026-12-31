@@ -12,6 +12,14 @@ import {
     type JudgeUpdateInput,
 } from "./types/judge";
 import { type Trainee, type TraineePayload } from "./types/trainee";
+import {
+    type AdminCompetitionState,
+    type CommitteeCompetitionState,
+    type CompetitionVotingState,
+    type IdleVotingState,
+    type SaveRankingInput,
+    type SubmitVoteInput,
+} from "./types/voting";
 
 
 const AUTH_BASE_URL = SERVER_BASE_URL;
@@ -285,4 +293,84 @@ export function updateJudge(
 
 export function deleteJudge(judgeId: number): Promise<void> {
     return request<void>(`/committee/${judgeId}`, { method: "DELETE" });
+}
+
+/* -- Live competition -- */
+
+export function getVotingState(
+    signal?: AbortSignal
+): Promise<CompetitionVotingState> {
+    return request<CompetitionVotingState>("/voting/state", { signal });
+}
+
+export function startCompetition(): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/start", { method: "POST" });
+}
+
+export function stopCompetition(): Promise<IdleVotingState> {
+    return request<IdleVotingState>("/voting/stop", { method: "POST" });
+}
+
+export function openTrainee(
+    traineeId: number
+): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>(
+        `/voting/trainees/${traineeId}/open`,
+        { method: "POST" }
+    );
+}
+
+export function submitCurrentVote(
+    input: SubmitVoteInput
+): Promise<AdminCompetitionState | CommitteeCompetitionState> {
+    return request<AdminCompetitionState | CommitteeCompetitionState>(
+        "/voting/votes/current",
+        {
+            method: "PUT",
+            body: JSON.stringify(input),
+        }
+    );
+}
+
+export function revealScores(): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/reveal-scores", {
+        method: "POST",
+    });
+}
+
+export function revealTotal(): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/reveal-total", {
+        method: "POST",
+    });
+}
+
+export function nextTrainee(): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/next-trainee", {
+        method: "POST",
+    });
+}
+
+export function startDeliberation(): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/deliberation", {
+        method: "POST",
+    });
+}
+
+export function saveRanking(
+    input: SaveRankingInput
+): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/ranking", {
+        method: "PUT",
+        body: JSON.stringify(input),
+    });
+}
+
+export function publishRanking(): Promise<AdminCompetitionState> {
+    return request<AdminCompetitionState>("/voting/publish-ranking", {
+        method: "POST",
+    });
+}
+
+export function endCompetition(): Promise<IdleVotingState> {
+    return request<IdleVotingState>("/voting/end", { method: "POST" });
 }

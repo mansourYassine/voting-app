@@ -4,11 +4,16 @@ import AuthProvider from "./auth/AuthProvider";
 import RequireAuth from "./auth/RequireAuth";
 import RequireRole from "./auth/RequireRole";
 import RoleHomeRedirect from "./auth/RoleHomeRedirect";
+import CompetitionProvider from "./competition/CompetitionProvider";
+import RequireActiveCompetition from "./competition/RequireActiveCompetition";
+import RequireNoActiveCompetition from "./competition/RequireNoActiveCompetition";
 import AdminLayout from "./components/layout/AdminLayout";
 import LoginPage from "./pages/LoginPage";
 import NotFound from "./pages/NotFound";
 import OverviewPage from "./pages/admin/OverviewPage";
+import VotingDashboardPage from "./pages/admin/VotingDashboardPage";
 import CommitteeHomePage from "./pages/committee/CommitteeHomePage";
+import DisplayPage from "./pages/display/DisplayPage";
 import EditJudgePage from "./pages/admin/judges/EditJudgePage";
 import JudgesPage from "./pages/admin/judges/JudgesPage";
 import NewJudgePage from "./pages/admin/judges/NewJudgePage";
@@ -22,6 +27,10 @@ const router = createBrowserRouter([
         element: <LoginPage />,
     },
     {
+        path: "/display",
+        element: <DisplayPage />,
+    },
+    {
         path: "/admin",
         element: <RequireAuth />,
         children: [
@@ -29,35 +38,49 @@ const router = createBrowserRouter([
                 element: <RequireRole role="ADMIN" />,
                 children: [
                     {
-                        element: <AdminLayout />,
+                        element: <RequireActiveCompetition />,
                         children: [
                             {
-                                index: true,
-                                element: <OverviewPage />,
+                                path: "voting-dashboard",
+                                element: <VotingDashboardPage />,
                             },
+                        ],
+                    },
+                    {
+                        element: <RequireNoActiveCompetition />,
+                        children: [
                             {
-                                path: "trainees",
-                                element: <TraineesPage />,
-                            },
-                            {
-                                path: "trainees/new",
-                                element: <NewTraineePage />,
-                            },
-                            {
-                                path: "trainees/:id/edit",
-                                element: <EditTraineePage />,
-                            },
-                            {
-                                path: "judges",
-                                element: <JudgesPage />,
-                            },
-                            {
-                                path: "judges/new",
-                                element: <NewJudgePage />,
-                            },
-                            {
-                                path: "judges/:id/edit",
-                                element: <EditJudgePage />,
+                                element: <AdminLayout />,
+                                children: [
+                                    {
+                                        index: true,
+                                        element: <OverviewPage />,
+                                    },
+                                    {
+                                        path: "trainees",
+                                        element: <TraineesPage />,
+                                    },
+                                    {
+                                        path: "trainees/new",
+                                        element: <NewTraineePage />,
+                                    },
+                                    {
+                                        path: "trainees/:id/edit",
+                                        element: <EditTraineePage />,
+                                    },
+                                    {
+                                        path: "judges",
+                                        element: <JudgesPage />,
+                                    },
+                                    {
+                                        path: "judges/new",
+                                        element: <NewJudgePage />,
+                                    },
+                                    {
+                                        path: "judges/:id/edit",
+                                        element: <EditJudgePage />,
+                                    },
+                                ],
                             },
                         ],
                     },
@@ -93,7 +116,9 @@ const router = createBrowserRouter([
 function App() {
     return (
         <AuthProvider>
-            <RouterProvider router={router} />
+            <CompetitionProvider>
+                <RouterProvider router={router} />
+            </CompetitionProvider>
         </AuthProvider>
     );
 }

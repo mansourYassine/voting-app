@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
     RiAddLine,
     RiPlayFill,
@@ -8,6 +8,7 @@ import {
     RiUserAddLine,
 } from "@remixicon/react";
 import { ApiError, listJudges, listTrainees } from "../../api";
+import { useCompetition } from "../../competition/useCompetition";
 import { buttonClasses } from "../../lib/button-styles";
 import { cn } from "../../lib/cn";
 import { fullName } from "../../lib/format";
@@ -22,10 +23,14 @@ import EmptyState from "../../components/ui/EmptyState";
 type LoadStatus = "loading" | "ready" | "error";
 
 export default function OverviewPage() {
+    const navigate = useNavigate();
+    const { start } = useCompetition();
     const [trainees, setTrainees] = useState<Trainee[]>([]);
     const [judges, setJudges] = useState<Judge[]>([]);
     const [status, setStatus] = useState<LoadStatus>("loading");
     const [loadError, setLoadError] = useState<string | null>(null);
+    const [startError, setStartError] = useState<string | null>(null);
+    const [isStarting, setIsStarting] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
@@ -95,6 +100,23 @@ export default function OverviewPage() {
         setReloadKey((key) => key + 1);
     }
 
+    async function handleStart() {
+        setStartError(null);
+        setIsStarting(true);
+
+        try {
+            await start();
+            navigate("/admin/voting-dashboard");
+        } catch (error: unknown) {
+            setStartError(
+                error instanceof ApiError
+                    ? error.message
+                    : "Could not start the competition."
+            );
+            setIsStarting(false);
+        }
+    }
+
     return (
         <div className="space-y-6">
             <section
@@ -128,12 +150,22 @@ export default function OverviewPage() {
                     <Button
                         size="lg"
                         className="w-full shrink-0 shadow-[0_14px_36px_-10px_rgba(245,180,14,0.45)] focus-visible:outline-primary-300! sm:w-auto"
+                        onClick={() => {
+                            void handleStart();
+                        }}
+                        disabled={isStarting}
                     >
                         <RiPlayFill aria-hidden="true" className="size-5" />
-                        Start competition
+                        {isStarting ? "Starting…" : "Start competition"}
                     </Button>
                 </div>
             </section>
+
+            {startError ? (
+                <Alert tone="error" title="Couldn’t start the competition">
+                    {startError}
+                </Alert>
+            ) : null}
 
             {status === "error" ? (
                 <Alert tone="error" title="The overview didn't load">

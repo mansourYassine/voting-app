@@ -4,7 +4,6 @@ import {
     RiDashboardLine,
     RiLogoutBoxRLine,
     RiTeamLine,
-    RiTrophyLine,
     RiUserLine,
     type RemixiconComponentType,
 } from "@remixicon/react";
@@ -27,7 +26,6 @@ const NAV_ITEMS: NavItem[] = [
     { label: "Overview", icon: RiDashboardLine, to: "/admin", end: true },
     { label: "Trainees", icon: RiUserLine, to: "/admin/trainees" },
     { label: "Judges", icon: RiTeamLine, to: "/admin/judges" },
-    { label: "Final ranking", icon: RiTrophyLine },
 ];
 
 function NavList({ compact = false }: { compact?: boolean }) {

@@ -1,0 +1,195 @@
+import { RiTeamLine, RiUserLine } from "@remixicon/react";
+import { fullName } from "../lib/format";
+import { type AdminCompetitionState } from "../types/voting";
+import Avatar from "../components/ui/Avatar";
+import Badge from "../components/ui/Badge";
+import EmptyState from "../components/ui/EmptyState";
+import Panel from "../components/ui/Panel";
+
+interface AdminLobbyProps {
+    state: AdminCompetitionState;
+}
+
+export default function AdminLobby({ state }: AdminLobbyProps) {
+    const completedCount = state.trainees.filter(
+        (trainee) => trainee.completed
+    ).length;
+    const remainingCount = state.trainees.length - completedCount;
+
+    const heroMessage =
+        state.trainees.length === 0
+            ? "No speakers were added before the competition started."
+            : remainingCount === 0
+              ? "Every speaker has completed. Get ready for the final step."
+              : completedCount === 0
+                ? "The competition is live. Open the first speaker when the room is ready."
+                : `${completedCount} speaker${
+                      completedCount === 1 ? "" : "s"
+                  } completed. Choose the next speaker when the room is ready.`;
+
+    return (
+        <div className="space-y-6">
+            <section
+                aria-labelledby="lobby-title"
+                className="relative overflow-hidden rounded-3xl bg-secondary-950 px-6 py-8 sm:px-9 sm:py-10 lg:px-11 lg:py-12"
+            >
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-primary-500/10 blur-3xl"
+                />
+                <div className="relative max-w-2xl">
+                    <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-secondary-100">
+                        <span
+                            aria-hidden="true"
+                            className="size-1.5 rounded-full bg-primary-400"
+                        />
+                        Competition lobby
+                    </p>
+                    <h1
+                        id="lobby-title"
+                        className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-white sm:text-5xl"
+                    >
+                        {remainingCount === 0 && state.trainees.length > 0
+                            ? "All speeches are in."
+                            : "The stage is ready."}
+                    </h1>
+                    <p className="mt-4 max-w-lg text-sm leading-relaxed text-secondary-200 sm:text-base">
+                        {heroMessage}
+                    </p>
+                    <p className="mt-6 text-sm text-secondary-300">
+                        {state.trainees.length} speaker
+                        {state.trainees.length === 1 ? "" : "s"} in this
+                        competition · {state.judges.length} judge
+                        {state.judges.length === 1 ? "" : "s"} on the panel.
+                    </p>
+                </div>
+            </section>
+
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
+                <Panel className="overflow-hidden">
+                    <div className="border-b border-neutral-100 px-5 py-5 sm:px-6">
+                        <h2 className="font-display text-2xl font-semibold tracking-tight text-secondary-900">
+                            Speakers
+                        </h2>
+                        <p className="mt-1 text-sm leading-relaxed text-neutral-500">
+                            The snapshot of speakers for this competition ·{" "}
+                            {completedCount} completed
+                        </p>
+                    </div>
+
+                    {state.trainees.length === 0 ? (
+                        <EmptyState
+                            icon={
+                                <RiUserLine
+                                    aria-hidden="true"
+                                    className="size-6"
+                                />
+                            }
+                            title="No speakers in this competition"
+                            description="The competition was started without any trainees in the snapshot."
+                        />
+                    ) : (
+                        <ul className="divide-y divide-neutral-100">
+                            {state.trainees.map((trainee) => (
+                                <li
+                                    key={trainee.id}
+                                    className="flex items-center gap-3.5 px-5 py-4 sm:gap-4 sm:px-6"
+                                >
+                                    <Avatar
+                                        firstName={trainee.firstName}
+                                        lastName={trainee.lastName}
+                                        photoUrl={trainee.photoUrl}
+                                        alt={fullName(trainee)}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-display text-lg leading-snug font-semibold text-secondary-900">
+                                            {fullName(trainee)}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-sm text-neutral-600">
+                                            {trainee.fieldOfStudy}
+                                        </p>
+                                        <p className="mt-1 text-xs text-neutral-500 sm:hidden">
+                                            {trainee.pole} ·{" "}
+                                            {trainee.academicYear}
+                                        </p>
+                                    </div>
+                                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                                        <Badge
+                                            tone={
+                                                trainee.completed
+                                                    ? "success"
+                                                    : "neutral"
+                                            }
+                                        >
+                                            {trainee.completed
+                                                ? "Completed"
+                                                : "Waiting"}
+                                        </Badge>
+                                        <span className="hidden text-xs font-medium text-neutral-500 sm:block">
+                                            {trainee.pole} ·{" "}
+                                            {trainee.academicYear}
+                                        </span>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
+
+                <Panel className="overflow-hidden border-secondary-100 bg-secondary-50">
+                    <div className="border-b border-secondary-100 px-5 py-5 sm:px-6">
+                        <h2 className="font-display text-2xl font-semibold tracking-tight text-secondary-900">
+                            Voting committee
+                        </h2>
+                        <p className="mt-1 text-sm leading-relaxed text-neutral-500">
+                            {state.judges.length} judge
+                            {state.judges.length === 1 ? "" : "s"} snapshotted
+                            for this competition. The admin votes too.
+                        </p>
+                    </div>
+
+                    {state.judges.length === 0 ? (
+                        <EmptyState
+                            icon={
+                                <RiTeamLine
+                                    aria-hidden="true"
+                                    className="size-6"
+                                />
+                            }
+                            title="No judges on the panel"
+                            description="The competition started without any active judges."
+                        />
+                    ) : (
+                        <ul className="divide-y divide-secondary-100">
+                            {state.judges.map((judge) => (
+                                <li
+                                    key={judge.id}
+                                    className="flex items-center gap-3 px-5 py-3.5 sm:px-6"
+                                >
+                                    <Avatar
+                                        firstName={judge.firstName}
+                                        lastName={judge.lastName}
+                                        size="sm"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-medium text-neutral-900">
+                                            {fullName(judge)}
+                                        </p>
+                                        <p className="truncate text-xs text-neutral-500">
+                                            @{judge.username}
+                                        </p>
+                                    </div>
+                                    {judge.role === "ADMIN" ? (
+                                        <Badge tone="gold">Admin</Badge>
+                                    ) : (
+                                        <Badge tone="navy">Committee</Badge>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
+            </div>
+        </div>
+    );
+}

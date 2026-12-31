@@ -56,6 +56,8 @@ import {
     type CommitteeVotingState,
     type CompetitionRow,
     type CompetitionTraineeResultRow,
+    type DisplayCompetitionState,
+    type DisplayVotingState,
     type JudgeScore,
     type RankingEntry,
     type SaveRankingInput,
@@ -208,6 +210,68 @@ async function buildCommitteeState(
         criteria: criteriaRows.map(mapCriterionRowToCriterion),
         ownVote,
         hasVoted: ownVote !== null,
+    };
+}
+
+async function buildDisplayState(
+    client: Queryable,
+    competition: CompetitionRow
+): Promise<DisplayCompetitionState> {
+    const criteriaRows = await findCriteria(client);
+    const currentTraineeRow = competition.current_trainee_id
+        ? await findCompetitionTraineeById(
+              client,
+              competition.id,
+              competition.current_trainee_id
+          )
+        : undefined;
+    const currentTrainee = currentTraineeRow
+        ? mapCompetitionTraineeDetailRowToCompetitionTrainee(currentTraineeRow)
+        : null;
+
+    let revealedScores: JudgeScore[] | null = null;
+    let total: number | null = null;
+    let ranking: RankingEntry[] | null = null;
+
+    if (
+        currentTraineeRow &&
+        (competition.stage === 'SCORES' || competition.stage === 'TOTAL')
+    ) {
+        const scoreRows = await findJudgeScoreAggregates(
+            client,
+            competition.id,
+            currentTraineeRow.id
+        );
+        revealedScores = scoreRows.map(mapJudgeScoreAggregateRowToJudgeScore);
+    }
+
+    if (currentTraineeRow && competition.stage === 'TOTAL') {
+        const totalRow = await findTraineeTotalAggregate(
+            client,
+            competition.id,
+            currentTraineeRow.id
+        );
+        total = mapTraineeTotalAggregateRowToTotal(totalRow);
+    }
+
+    // Only published rankings are public; draft rankings stay admin-only.
+    if (competition.stage === 'FINAL') {
+        const rankingRows = await findCompetitionRankings(
+            client,
+            competition.id
+        );
+        ranking =
+            rankingRows.length > 0
+                ? rankingRows.map(mapCompetitionRankingDetailRowToRankingEntry)
+                : null;
+    }
+
+    return {
+        competition: mapCompetitionRowToSummary(competition, currentTrainee),
+        criteria: criteriaRows.map(mapCriterionRowToCriterion),
+        revealedScores,
+        total,
+        ranking,
     };
 }
 
@@ -636,4 +700,22 @@ export async function getVotingState(
     }
 
     return buildCommitteeState(pool, latestCompetition, user.id);
+}
+
+export async function getDisplayVotingState(): Promise<DisplayVotingState> {
+    const activeCompetition = await findActiveCompetition(pool);
+
+    if (activeCompetition) {
+        return buildDisplayState(pool, activeCompetition);
+    }
+
+    const latestCompetition = await findLatestCompetition(pool);
+
+    // After the competition ends the display keeps showing the published
+    // final ranking until a new competition starts or another one is stopped.
+    if (!latestCompetition || latestCompetition.status !== 'COMPLETED') {
+        return { competition: null };
+    }
+
+    return buildDisplayState(pool, latestCompetition);
 }
