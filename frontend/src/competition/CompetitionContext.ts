@@ -20,6 +20,8 @@ export interface CompetitionContextValue {
     openTrainee: (traineeId: number) => Promise<void>;
     submitVote: (input: SubmitVoteInput) => Promise<void>;
     revealScores: () => Promise<void>;
+    revealTotal: () => Promise<void>;
+    nextTrainee: () => Promise<void>;
     reconnect: () => void;
 }
 

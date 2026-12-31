@@ -10,9 +10,11 @@ import type { Socket } from "socket.io-client";
 import {
     ApiError,
     getVotingState,
+    nextTrainee as nextTraineeRequest,
     openTrainee as openTraineeRequest,
     refreshAccessToken,
     revealScores as revealScoresRequest,
+    revealTotal as revealTotalRequest,
     startCompetition as startCompetitionRequest,
     stopCompetition as stopCompetitionRequest,
     submitCurrentVote,
@@ -223,6 +225,18 @@ export default function CompetitionProvider({
         setError(null);
     }, []);
 
+    const revealTotal = useCallback(async () => {
+        const nextState = await revealTotalRequest();
+        setState(nextState);
+        setError(null);
+    }, []);
+
+    const nextTrainee = useCallback(async () => {
+        const nextState = await nextTraineeRequest();
+        setState(nextState);
+        setError(null);
+    }, []);
+
     const reconnect = useCallback(() => {
         const socket = socketRef.current;
 
@@ -265,6 +279,8 @@ export default function CompetitionProvider({
             openTrainee,
             submitVote,
             revealScores,
+            revealTotal,
+            nextTrainee,
             reconnect,
         }),
         [
@@ -276,6 +292,8 @@ export default function CompetitionProvider({
             openTrainee,
             submitVote,
             revealScores,
+            revealTotal,
+            nextTrainee,
             reconnect,
         ]
     );
