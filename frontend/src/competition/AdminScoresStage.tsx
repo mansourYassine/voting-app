@@ -1,15 +1,21 @@
+import { useState } from "react";
 import {
     RiBarChartHorizontalLine,
     RiLockLine,
     RiShieldCheckLine,
+    RiTrophyLine,
 } from "@remixicon/react";
+import { ApiError } from "../api";
 import { fullName } from "../lib/format";
 import { type AdminCompetitionState } from "../types/voting";
+import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import Panel from "../components/ui/Panel";
 import TraineePortrait from "./TraineePortrait";
+import { useCompetition } from "./useCompetition";
 
 interface AdminScoresStageProps {
     state: AdminCompetitionState;
@@ -20,6 +26,9 @@ interface AdminScoresStageProps {
  * Voting is permanently locked once this stage is reached.
  */
 export default function AdminScoresStage({ state }: AdminScoresStageProps) {
+    const { revealTotal } = useCompetition();
+    const [revealError, setRevealError] = useState<string | null>(null);
+    const [isRevealing, setIsRevealing] = useState(false);
     const trainee = state.competition.currentTrainee;
 
     if (!trainee) {
@@ -32,6 +41,22 @@ export default function AdminScoresStage({ state }: AdminScoresStageProps) {
     const scores = [...(state.revealedScores ?? [])].sort(
         (a, b) => b.score - a.score
     );
+
+    async function handleRevealTotal() {
+        setRevealError(null);
+        setIsRevealing(true);
+
+        try {
+            await revealTotal();
+        } catch (error: unknown) {
+            setRevealError(
+                error instanceof ApiError
+                    ? error.message
+                    : "Could not reveal the total."
+            );
+            setIsRevealing(false);
+        }
+    }
 
     return (
         <div className="space-y-6">
@@ -214,6 +239,29 @@ export default function AdminScoresStage({ state }: AdminScoresStageProps) {
                                 When the room is ready, the combined result out
                                 of 100 will be shown on the main screen.
                             </p>
+                            {revealError ? (
+                                <div className="mt-4">
+                                    <Alert
+                                        tone="error"
+                                        title="Couldn’t reveal the total"
+                                    >
+                                        {revealError}
+                                    </Alert>
+                                </div>
+                            ) : null}
+                            <Button
+                                className="mt-4 w-full"
+                                onClick={() => {
+                                    void handleRevealTotal();
+                                }}
+                                disabled={isRevealing}
+                            >
+                                <RiTrophyLine
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {isRevealing ? "Revealing…" : "Show total"}
+                            </Button>
                         </div>
                     </Panel>
                 </div>
