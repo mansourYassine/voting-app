@@ -200,6 +200,7 @@ export default function TraineesPage() {
                                                 <Avatar
                                                     firstName={trainee.firstName}
                                                     lastName={trainee.lastName}
+                                                    photoUrl={trainee.photoUrl}
                                                 />
                                                 <p className="min-w-0 truncate font-medium text-neutral-900">
                                                     {fullName(trainee)}
@@ -261,6 +262,7 @@ export default function TraineesPage() {
                                     <Avatar
                                         firstName={trainee.firstName}
                                         lastName={trainee.lastName}
+                                        photoUrl={trainee.photoUrl}
                                     />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate font-medium text-neutral-900">

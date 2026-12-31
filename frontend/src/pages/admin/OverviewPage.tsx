@@ -200,6 +200,7 @@ export default function OverviewPage() {
                                         <Avatar
                                             firstName={trainee.firstName}
                                             lastName={trainee.lastName}
+                                            photoUrl={trainee.photoUrl}
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate font-display text-lg leading-snug font-semibold text-secondary-900">

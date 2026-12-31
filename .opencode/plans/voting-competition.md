@@ -198,8 +198,9 @@ Photo endpoints: `POST /api/trainee/:id/photo` (ADMIN, multipart `photo`), optio
 
 ### Phase 3 — Photo upload
 
-- [ ] Backend photo storage, static serving, upload/delete endpoints, DTO changes.
-- [ ] Trainee form preview/remove, `Avatar` image support, show photos across admin/committee/display/final views.
+- [x] Backend photo storage, static serving, upload/remove support on trainee create/update, DTO changes (`.opencode/plans/trainee-photo-upload.md`).
+- [x] Trainee form preview/remove, `Avatar` image support, admin list/overview photos.
+- [ ] Show photos on committee and display pages once those views are built (voting snapshots already carry `photoUrl`).
 
 ### Phase 4 — Voting and reveal
 

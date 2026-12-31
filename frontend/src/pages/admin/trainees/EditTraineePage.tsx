@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { RiRefreshLine } from "@remixicon/react";
 import { ApiError, getTrainee, updateTrainee } from "../../../api";
 import { fullName } from "../../../lib/format";
-import { type Trainee, type TraineeInput } from "../../../types/trainee";
+import { type Trainee, type TraineeInput, type TraineePayload } from "../../../types/trainee";
 import BackLink from "../../../components/layout/BackLink";
 import PageHeader from "../../../components/layout/PageHeader";
 import TraineeForm from "../../../components/trainees/TraineeForm";
@@ -70,8 +70,8 @@ function EditTraineeForm({ traineeId }: { traineeId: number }) {
         return () => controller.abort();
     }, [traineeId, reloadKey]);
 
-    async function handleSubmit(values: TraineeInput) {
-        const updated = await updateTrainee(traineeId, values);
+    async function handleSubmit(payload: TraineePayload) {
+        const updated = await updateTrainee(traineeId, payload);
 
         navigate("/admin/trainees", {
             state: { flash: `${fullName(updated)} was updated.` },
@@ -107,6 +107,7 @@ function EditTraineeForm({ traineeId }: { traineeId: number }) {
                 <Panel className="p-5 sm:p-6">
                     <TraineeForm
                         initialValues={toInput(trainee)}
+                        initialPhotoUrl={trainee.photoUrl}
                         submitLabel="Save changes"
                         onSubmit={handleSubmit}
                         onCancel={() => navigate("/admin/trainees")}

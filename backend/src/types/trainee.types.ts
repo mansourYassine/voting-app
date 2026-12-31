@@ -9,6 +9,7 @@ export interface TraineeRow {
     field_of_study: string;
     pole: string;
     academic_year: string;
+    photo_url: string | null;
     created_at: Date;
 }
 
@@ -20,6 +21,7 @@ export interface Trainee {
     fieldOfStudy: string;
     pole: string;
     academicYear: string;
+    photoUrl: string | null;
     createdAt: string;
 }
 
@@ -32,5 +34,7 @@ export interface CreateTraineeInput {
     academicYear: string;
 }
 
-/** PUT replaces every field, so the payload matches creation. */
-export type UpdateTraineeInput = CreateTraineeInput;
+/** PUT replaces every field; `removePhoto` clears the photo when no new file is sent. */
+export type UpdateTraineeInput = CreateTraineeInput & {
+    removePhoto?: boolean;
+};
