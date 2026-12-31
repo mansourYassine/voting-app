@@ -1,6 +1,6 @@
 # Voting Competition Plan
 
-Status: **Features 1–2 landed; Features 3–7 remaining** (backend + admin + committee + main screen per feature).
+Status: **Features 1–3 landed; Features 4–7 remaining** (backend + admin + committee + main screen per feature).
 Date: 2026-12-31 (updated from 2026-12-26 design).
 Related: `.opencode/plans/voting-backend-api.md` (complete), `.opencode/plans/frontend-authentication.md` (complete), `.opencode/plans/trainee-photo-upload.md` (complete).
 
@@ -40,13 +40,14 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - [x] Auth (login/refresh/logout/me, guards, role routing) and admin CRUD for trainees/committee.
 - [x] Trainee photo upload/remove backend + static serving + admin form/list/overview (`Avatar`, `photoUrl`).
 
-## Current state after Feature 2
+## Current state after Feature 3
 
 - Backend Socket.IO: `backend/src/socket/competition.handlers.ts` (authenticated `/competition`), `display.handlers.ts` (public `/display`), `broadcast.ts` (role-filtered `competition:state` + public `display:state` after every committed voting mutation); test `voting.handlers.ts` removed.
 - Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback, plus `openTrainee`/`submitVote`/`revealScores` mutations), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`, `AdminVotingStage`, shared `VotingForm`, `TraineePortrait`; voting API client functions in `src/api.ts`.
 - Routes: public `/display`; standalone `/admin/voting-dashboard` (active competition required) with Stop confirm dialog; setup routes redirect there while active; `/committee` is state-driven; `/admin` Overview starts via `POST /api/voting/start`; Final ranking removed from sidebar.
 - Feature 2 voting flow: lobby Vote buttons open a trainee via `POST /api/voting/trainees/:traineeId/open`; admin VOTING stage shows trainee spotlight, shared voting form (prefilled own vote, submit/update), live voter checklist, and "Show scores" locked until every snapshot judge has voted (the button already calls `reveal-scores`; the SCORES screen itself is Feature 3); committee shows trainee info + photo, voting form, and "Vote recorded" with Edit before reveal, resetting to waiting/next form on stage/trainee change; display shows a large trainee photo/name/field VOTING page. Committee snapshots stay value-free.
-- Still to build: Feature 3+ (SCORES view, total/next, deliberation/ranking, publish/podium, end states and hardening).
+- Feature 3 reveal-scores flow: verified existing backend snapshots/broadcasts already carried rounded admin/display `revealedScores` in `SCORES`, kept committee snapshots value-free, and rejected post-reveal votes with `409` (no backend code changes needed); frontend adds `AdminScoresStage` (read-only per-judge scores, voting locked), committee locked/waiting state, and display SCORES horizontal bar chart with animated bars, plus reconnect/refresh recovery.
+- Still to build: Feature 4+ (total/next, deliberation/ranking, publish/podium, end states and hardening).
 
 ## Working rules (feature by feature)
 
@@ -92,13 +93,13 @@ Frontend:
 ## Feature 3 — Reveal scores + display bar chart
 
 Backend:
-- [ ] Ensure `reveal-scores` broadcast includes admin `revealedScores` (rounded per-judge /20), display scores, and committee snapshot stays value-free in `SCORES` stage; votes now rejected (`409`).
+- [x] Ensure `reveal-scores` broadcast includes admin `revealedScores` (rounded per-judge /20), display scores, and committee snapshot stays value-free in `SCORES` stage; votes now rejected (`409`). (Existing snapshot logic already satisfied this; verified end-to-end.)
 
 Frontend:
-- [ ] Admin: "Show scores" calls `POST /api/voting/reveal-scores` (only enabled when all snapshot judges voted); SCORES view shows revealed per-judge scores read-only; voting form hidden/locked.
-- [ ] Committee: after reveal, form replaced by locked/waiting state ("Votes are locked — waiting for the next speaker"); no score values exposed.
-- [ ] Display: SCORES horizontal bar chart, one bar per judge labeled with name + rounded score /20; leaves room for the total button later; responsive/fullscreen.
-- [ ] Verify: blocked while a judge is missing; succeeds when all voted; vote updates after reveal rejected; committee payload has no values; display bar chart; refresh recovers.
+- [x] Admin: "Show scores" calls `POST /api/voting/reveal-scores` (only enabled when all snapshot judges voted); SCORES view shows revealed per-judge scores read-only; voting form hidden/locked.
+- [x] Committee: after reveal, form replaced by locked/waiting state ("Votes are locked — waiting for the next speaker"); no score values exposed.
+- [x] Display: SCORES horizontal bar chart, one bar per judge labeled with name + rounded score /20; leaves room for the total button later; responsive/fullscreen.
+- [x] Verify: blocked while a judge is missing; succeeds when all voted; vote updates after reveal rejected; committee payload has no values; display bar chart; refresh recovers.
 
 ## Feature 4 — Reveal total and next trainee + display total page
 
