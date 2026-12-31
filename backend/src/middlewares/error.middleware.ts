@@ -1,4 +1,5 @@
 import { type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
 import { HttpError } from '../errors/http.error.js';
 
 /**
@@ -26,6 +27,16 @@ export function errorHandler(
             });
         }
 
+        return;
+    }
+
+    if (error instanceof multer.MulterError) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+            res.status(413).json({ message: 'Photo must be 5 MB or smaller' });
+            return;
+        }
+
+        res.status(400).json({ message: 'Invalid photo upload' });
         return;
     }
 

@@ -10,6 +10,7 @@ import login, { logout, me, refresh } from './controllers/auth.controller.js';
 import { authenticate } from './middlewares/auth.middleware.js';
 import { validateBody } from './middlewares/validation.middleware.js';
 import { loginSchema } from './validations/auth.validation.js';
+import { UPLOADS_ROOT } from './utils/uploads.js';
 
 const app = express();
 
@@ -19,6 +20,16 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(cookieParser());
+
+// Public so the unauthenticated display screen can load trainee photos.
+app.use(
+    '/uploads',
+    express.static(UPLOADS_ROOT, {
+        setHeaders: (res) => {
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+        },
+    })
+);
 
 app.post('/auth/login', validateBody(loginSchema) , login);
 app.post('/auth/refresh', refresh);
