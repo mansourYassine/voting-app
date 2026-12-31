@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import AuthProvider from "./auth/AuthProvider";
 import RequireAuth from "./auth/RequireAuth";
@@ -7,6 +7,7 @@ import RoleHomeRedirect from "./auth/RoleHomeRedirect";
 import AdminLayout from "./components/layout/AdminLayout";
 import LoginPage from "./pages/LoginPage";
 import NotFound from "./pages/NotFound";
+import OverviewPage from "./pages/admin/OverviewPage";
 import CommitteeHomePage from "./pages/committee/CommitteeHomePage";
 import EditJudgePage from "./pages/admin/judges/EditJudgePage";
 import JudgesPage from "./pages/admin/judges/JudgesPage";
@@ -32,7 +33,7 @@ const router = createBrowserRouter([
                         children: [
                             {
                                 index: true,
-                                element: <Navigate to="/admin/trainees" replace />,
+                                element: <OverviewPage />,
                             },
                             {
                                 path: "trainees",
