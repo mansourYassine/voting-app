@@ -4,7 +4,7 @@ import {
     type UpdateTraineeInput,
 } from '../types/trainee.types.js';
 
-export const createTraineeSchema: z.ZodType<CreateTraineeInput> = z.object({
+const traineeFieldsSchema = z.object({
     firstName: z
         .string()
         .trim()
@@ -32,8 +32,19 @@ export const createTraineeSchema: z.ZodType<CreateTraineeInput> = z.object({
         .max(30, 'Academic year must be at most 30 characters'),
 });
 
-/** A PUT replaces every field, so it uses the same validation as creation. */
-export const updateTraineeSchema: z.ZodType<UpdateTraineeInput> = createTraineeSchema;
+export const createTraineeSchema: z.ZodType<CreateTraineeInput> = traineeFieldsSchema;
+
+/** Multipart forms send flags as strings; plain JSON callers send booleans. */
+const removePhotoSchema = z.preprocess(
+    (value) => (typeof value === 'string' ? value === 'true' || value === '1' : value),
+    z.boolean().optional()
+);
+
+/** A PUT replaces every field, so it uses the same text rules plus the photo flag. */
+export const updateTraineeSchema: z.ZodType<UpdateTraineeInput> =
+    traineeFieldsSchema.extend({
+        removePhoto: removePhotoSchema,
+    });
 
 export const traineeIdParamsSchema = z.object({
     id: z

@@ -10,6 +10,7 @@ import {
     type CreateTraineeInput,
     type UpdateTraineeInput,
 } from '../types/trainee.types.js';
+import { type UploadedPhoto } from '../utils/uploads.js';
 
 export async function getAllTrainees(_req: Request, res: Response): Promise<void> {
     const trainees = await getAllTraineesService();
@@ -30,7 +31,7 @@ export async function createTrainee(
     req: Request<{}, {}, CreateTraineeInput>,
     res: Response
 ): Promise<void> {
-    const trainee = await createTraineeService(req.body);
+    const trainee = await createTraineeService(req.body, uploadedPhoto(req));
 
     res.status(201).json(trainee);
 }
@@ -39,7 +40,11 @@ export async function updateTrainee(
     req: Request<{ id: string }, {}, UpdateTraineeInput>,
     res: Response
 ): Promise<void> {
-    const trainee = await updateTraineeService(Number(req.params.id), req.body);
+    const trainee = await updateTraineeService(
+        Number(req.params.id),
+        req.body,
+        uploadedPhoto(req)
+    );
 
     res.status(200).json(trainee);
 }
@@ -51,4 +56,12 @@ export async function deleteTrainee(
     await deleteTraineeService(Number(req.params.id));
 
     res.status(204).send();
+}
+
+function uploadedPhoto(req: Request): UploadedPhoto | undefined {
+    if (!req.file) {
+        return undefined;
+    }
+
+    return { buffer: req.file.buffer, mimetype: req.file.mimetype };
 }

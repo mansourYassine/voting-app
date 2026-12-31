@@ -14,6 +14,7 @@ import {
     traineeIdParamsSchema,
     updateTraineeSchema,
 } from '../validations/trainee.validation.js';
+import { traineePhotoUpload } from '../utils/uploads.js';
 
 const router = express.Router();
 
@@ -21,10 +22,11 @@ router.use(authenticate, authorize('ADMIN'));
 
 router.get('/', getAllTrainees);
 router.get('/:id', validateParams(traineeIdParamsSchema), getTraineeById);
-router.post('/', validateBody(createTraineeSchema), createTrainee);
+router.post('/', traineePhotoUpload, validateBody(createTraineeSchema), createTrainee);
 router.put(
     '/:id',
     validateParams(traineeIdParamsSchema),
+    traineePhotoUpload,
     validateBody(updateTraineeSchema),
     updateTrainee
 );
