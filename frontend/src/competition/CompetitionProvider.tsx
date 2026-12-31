@@ -15,7 +15,9 @@ import {
     refreshAccessToken,
     revealScores as revealScoresRequest,
     revealTotal as revealTotalRequest,
+    saveRanking as saveRankingRequest,
     startCompetition as startCompetitionRequest,
+    startDeliberation as startDeliberationRequest,
     stopCompetition as stopCompetitionRequest,
     submitCurrentVote,
 } from "../api";
@@ -23,6 +25,7 @@ import { useAuth } from "../auth/useAuth";
 import { createCompetitionSocket } from "../lib/socket";
 import {
     type CompetitionVotingState,
+    type SaveRankingInput,
     type SubmitVoteInput,
 } from "../types/voting";
 import {
@@ -237,6 +240,18 @@ export default function CompetitionProvider({
         setError(null);
     }, []);
 
+    const startDeliberation = useCallback(async () => {
+        const nextState = await startDeliberationRequest();
+        setState(nextState);
+        setError(null);
+    }, []);
+
+    const saveRanking = useCallback(async (input: SaveRankingInput) => {
+        const nextState = await saveRankingRequest(input);
+        setState(nextState);
+        setError(null);
+    }, []);
+
     const reconnect = useCallback(() => {
         const socket = socketRef.current;
 
@@ -281,6 +296,8 @@ export default function CompetitionProvider({
             revealScores,
             revealTotal,
             nextTrainee,
+            startDeliberation,
+            saveRanking,
             reconnect,
         }),
         [
@@ -294,6 +311,8 @@ export default function CompetitionProvider({
             revealScores,
             revealTotal,
             nextTrainee,
+            startDeliberation,
+            saveRanking,
             reconnect,
         ]
     );

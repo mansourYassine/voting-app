@@ -132,6 +132,9 @@ export default function CommitteeHomePage() {
         stage === "VOTING" &&
         activeState.competition.currentTrainee !== null;
     const isLocked = activeState !== null && (stage === "SCORES" || stage === "TOTAL");
+    const isDone =
+        activeState !== null &&
+        (stage === "DELIBERATION" || stage === "FINAL");
 
     return (
         <div className="min-h-dvh bg-neutral-100">
@@ -199,6 +202,10 @@ export default function CommitteeHomePage() {
                                 : null
                         }
                     />
+                ) : isDone ? (
+                    <CommitteeDoneView
+                        isFinal={activeState.competition.stage === "FINAL"}
+                    />
                 ) : (
                     <div className="flex flex-col items-center py-10">
                         <Badge tone="gold">
@@ -240,6 +247,30 @@ function CommitteeLockedView({ traineeName }: { traineeName: string | null }) {
                     : "The scores have been revealed. "}
                 Your vote can no longer be edited. Keep this page open; the
                 next speaker will appear here when voting opens again.
+            </p>
+        </div>
+    );
+}
+
+function CommitteeDoneView({ isFinal }: { isFinal: boolean }) {
+    return (
+        <div className="flex flex-col items-center py-10">
+            <div className="grid size-16 place-items-center rounded-full bg-success-light text-success-dark">
+                <RiCheckboxCircleLine
+                    aria-hidden="true"
+                    className="size-8"
+                />
+            </div>
+            <Badge tone="success" className="mt-5">
+                {isFinal ? "Competition complete" : "Deliberation"}
+            </Badge>
+            <h1 className="mt-3 max-w-lg font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+                You’re done
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-600">
+                {isFinal
+                    ? "The final ranking has been published on the main screen. Thank you for serving on the committee."
+                    : "Every vote is in and locked. The committee is now deliberating on the final ranking. Thank you for serving on the committee; the results will be announced on the main screen."}
             </p>
         </div>
     );

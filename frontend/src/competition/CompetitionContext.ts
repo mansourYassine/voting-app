@@ -1,6 +1,7 @@
 import { createContext } from "react";
 import {
     type CompetitionVotingState,
+    type SaveRankingInput,
     type SubmitVoteInput,
 } from "../types/voting";
 
@@ -22,6 +23,8 @@ export interface CompetitionContextValue {
     revealScores: () => Promise<void>;
     revealTotal: () => Promise<void>;
     nextTrainee: () => Promise<void>;
+    startDeliberation: () => Promise<void>;
+    saveRanking: (input: SaveRankingInput) => Promise<void>;
     reconnect: () => void;
 }
 

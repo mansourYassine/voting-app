@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
+    RiHourglassLine,
     RiPlayCircleLine,
     RiTeamLine,
-    RiTrophyLine,
     RiUserLine,
 } from "@remixicon/react";
 import { ApiError } from "../api";
@@ -21,13 +21,17 @@ interface AdminLobbyProps {
 }
 
 export default function AdminLobby({ state }: AdminLobbyProps) {
-    const { openTrainee } = useCompetition();
+    const { openTrainee, startDeliberation } = useCompetition();
     const [pendingTraineeId, setPendingTraineeId] = useState<number | null>(null);
     const [openError, setOpenError] = useState<string | null>(null);
+    const [deliberationError, setDeliberationError] = useState<string | null>(null);
+    const [isStartingDeliberation, setIsStartingDeliberation] = useState(false);
     const completedCount = state.trainees.filter(
         (trainee) => trainee.completed
     ).length;
     const remainingCount = state.trainees.length - completedCount;
+    const canStartDeliberation =
+        state.trainees.length > 0 && remainingCount === 0;
 
     async function handleOpen(traineeId: number) {
         setOpenError(null);
@@ -42,6 +46,22 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                     : "Could not open voting for this speaker."
             );
             setPendingTraineeId(null);
+        }
+    }
+
+    async function handleStartDeliberation() {
+        setDeliberationError(null);
+        setIsStartingDeliberation(true);
+
+        try {
+            await startDeliberation();
+        } catch (error: unknown) {
+            setDeliberationError(
+                error instanceof ApiError
+                    ? error.message
+                    : "Could not start the deliberation."
+            );
+            setIsStartingDeliberation(false);
         }
     }
 
@@ -100,7 +120,7 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                 </div>
             </section>
 
-            {state.trainees.length > 0 && remainingCount === 0 ? (
+            {canStartDeliberation ? (
                 <Panel className="overflow-hidden border-primary-200 bg-primary-50">
                     <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                         <div className="min-w-0">
@@ -109,20 +129,35 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                                 Start deliberation
                             </h2>
                             <p className="mt-2 max-w-xl text-sm leading-relaxed text-primary-900/80">
-                                Every speaker has completed. Deliberation and
-                                final ranking controls arrive in the next step.
+                                Every speaker has completed. Begin the judges’
+                                deliberation to set the final ranking; the main
+                                screen switches to the deliberation notice.
                             </p>
+                            {deliberationError ? (
+                                <div className="mt-4">
+                                    <Alert
+                                        tone="error"
+                                        title="Couldn’t start deliberation"
+                                    >
+                                        {deliberationError}
+                                    </Alert>
+                                </div>
+                            ) : null}
                         </div>
                         <Button
                             className="shrink-0"
-                            disabled
-                            title="Deliberation controls are coming next"
+                            onClick={() => {
+                                void handleStartDeliberation();
+                            }}
+                            disabled={isStartingDeliberation}
                         >
-                            <RiTrophyLine
+                            <RiHourglassLine
                                 aria-hidden="true"
                                 className="size-4"
                             />
-                            Start deliberation
+                            {isStartingDeliberation
+                                ? "Starting…"
+                                : "Start deliberation"}
                         </Button>
                     </div>
                 </Panel>
