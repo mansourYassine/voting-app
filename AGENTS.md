@@ -81,6 +81,11 @@ Everything is controlled live by the admin and shown on a big screen in the conf
 - Responsive: desktop and mobile for all screens, including login.
 - Large, readable typography for the main screen.
 
+## Git workflow
+
+- Never make changes on `main`. Before starting a new feature, check the current branch; if not already on a feature branch, create and switch to a new one first.
+- Do not commit changes until the user has reviewed the code.
+
 ## Setup and commands
 
 - First run: `cp env/.env.example env/.env`, then `make up`.
