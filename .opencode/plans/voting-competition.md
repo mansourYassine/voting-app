@@ -1,6 +1,6 @@
 # Voting Competition Plan
 
-Status: **backend REST API complete; remaining work delivered feature by feature** (backend + admin + committee + main screen per feature).
+Status: **Feature 1 landed; Features 2–7 remaining** (backend + admin + committee + main screen per feature).
 Date: 2026-12-31 (updated from 2026-12-26 design).
 Related: `.opencode/plans/voting-backend-api.md` (complete), `.opencode/plans/frontend-authentication.md` (complete), `.opencode/plans/trainee-photo-upload.md` (complete).
 
@@ -40,12 +40,12 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - [x] Auth (login/refresh/logout/me, guards, role routing) and admin CRUD for trainees/committee.
 - [x] Trainee photo upload/remove backend + static serving + admin form/list/overview (`Avatar`, `photoUrl`).
 
-## Current WIP to replace in Feature 1
+## Current state after Feature 1
 
-- `backend/src/socket/index.ts` / `voting.handlers.ts`: test-only `message` broadcast; no namespaces/auth/rooms.
-- `frontend/src/pages/committee/CommitteeHomePage.tsx`: placeholder committee home.
-- `frontend/src/pages/admin/OverviewPage.tsx`: static Start competition button (no API call).
-- Missing: competition provider, voting API client functions, `/admin/voting-dashboard`, final ranking page, `/display`, route guards/redirects.
+- Backend Socket.IO: `backend/src/socket/competition.handlers.ts` (authenticated `/competition`), `display.handlers.ts` (public `/display`), `broadcast.ts` (role-filtered `competition:state` + public `display:state` after every committed voting mutation); test `voting.handlers.ts` removed.
+- Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`; voting API client functions in `src/api.ts`.
+- Routes: public `/display`; standalone `/admin/voting-dashboard` (active competition required) with Stop confirm dialog; setup routes redirect there while active; `/committee` is a state-driven waiting shell; `/admin` Overview starts via `POST /api/voting/start`; Final ranking removed from sidebar.
+- Still to build: Feature 2 voting/open flow; final ranking page; display trainee/scores/total/deliberation/final ranking states; end-competition handling (Feature 7).
 
 ## Working rules (feature by feature)
 
@@ -59,22 +59,22 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 ## Feature 1 — Live foundation, start/stop, lobby & standby
 
 Backend:
-- [ ] Replace test socket handler: register `/competition` (auth handshake `auth.token`, verify access token + active user with existing utils, reject invalid/inactive) and public `/display` namespaces; remove `message` test broadcast.
-- [ ] `/competition`: emit `competition:state` on connect using the same role-filtered snapshot logic as `GET /api/voting/state`; admin receives admin snapshot, committee receives committee snapshot (value-free).
-- [ ] `/display`: emit `display:state` with only public data (stage, current trainee + photo, revealed scores, total, published ranking; never draft ranking/unrevealed scores/voter details).
-- [ ] Shared broadcast helper (e.g. `broadcastCompetitionState(competitionId)`) called after every voting service mutation (all 12 endpoints) after commit; build display snapshot mapper/DTO; never broadcast on failed validation/transition.
-- [ ] Verify no client-to-server mutation events exist on sockets.
+- [x] Replace test socket handler: register `/competition` (auth handshake `auth.token`, verify access token + active user with existing utils, reject invalid/inactive) and public `/display` namespaces; remove `message` test broadcast.
+- [x] `/competition`: emit `competition:state` on connect using the same role-filtered snapshot logic as `GET /api/voting/state`; admin receives admin snapshot, committee receives committee snapshot (value-free).
+- [x] `/display`: emit `display:state` with only public data (stage, current trainee + photo, revealed scores, total, published ranking; never draft ranking/unrevealed scores/voter details).
+- [x] Shared broadcast helper (e.g. `broadcastCompetitionState(competitionId)`) called after every voting service mutation (all 12 endpoints) after commit; build display snapshot mapper/DTO; never broadcast on failed validation/transition.
+- [x] Verify no client-to-server mutation events exist on sockets.
 
 Frontend:
-- [ ] Voting API client functions in `frontend/src/api.ts` (start/stop/state + the rest as features need them).
-- [ ] Competition provider/context/hook (`useCompetition`): `/competition` socket with Bearer token, token refresh + reconnect on auth error, initial REST `GET /api/voting/state` fallback, loading/reconnecting/disconnected states, disconnect on logout.
-- [ ] Public display provider/hook: `/display` socket, `display:state`, reconnect handling.
-- [ ] Routes/guards: `/admin/voting-dashboard` standalone layout (own header + Stop competition with confirm dialog), requires active competition else redirect `/admin`; setup routes (`/admin`, `/admin/trainees*`, `/admin/judges*`) redirect to dashboard while active; `/committee` becomes state-driven page shell; public `/display` route.
-- [ ] Overview Start competition button calls `POST /api/voting/start`, navigates to dashboard, shows API errors (e.g. empty roster).
-- [ ] Admin lobby (`WAITING`, no current trainee): snapshot trainee list with photo/name/field/completed badges, judges summary (Vote buttons wired in Feature 2).
-- [ ] Committee waiting page (idle/WAITING): "Wait for the admin to choose a trainee" + header/logout.
-- [ ] Display standby (idle/stopped) and lobby waiting state.
-- [ ] Verify: start → all 3 clients update live; refresh/reconnect recovers on each; stop with confirm → all idle; setup lockout works; unauthorized/invalid socket token rejected.
+- [x] Voting API client functions in `frontend/src/api.ts` (start/stop/state + the rest as features need them).
+- [x] Competition provider/context/hook (`useCompetition`): `/competition` socket with Bearer token, token refresh + reconnect on auth error, initial REST `GET /api/voting/state` fallback, loading/reconnecting/disconnected states, disconnect on logout.
+- [x] Public display provider/hook: `/display` socket, `display:state`, reconnect handling.
+- [x] Routes/guards: `/admin/voting-dashboard` standalone layout (own header + Stop competition with confirm dialog), requires active competition else redirect `/admin`; setup routes (`/admin`, `/admin/trainees*`, `/admin/judges*`) redirect to dashboard while active; `/committee` becomes state-driven page shell; public `/display` route.
+- [x] Overview Start competition button calls `POST /api/voting/start`, navigates to dashboard, shows API errors (e.g. empty roster).
+- [x] Admin lobby (`WAITING`, no current trainee): snapshot trainee list with photo/name/field/completed badges, judges summary (Vote buttons wired in Feature 2).
+- [x] Committee waiting page (idle/WAITING): "Wait for the admin to choose a trainee" + header/logout.
+- [x] Display standby (idle/stopped) and lobby waiting state.
+- [x] Verify: start → all 3 clients update live; refresh/reconnect recovers on each; stop with confirm → all idle; setup lockout works; unauthorized/invalid socket token rejected.
 
 ## Feature 2 — Open trainee and voting (admin + committee) + display trainee page
 
