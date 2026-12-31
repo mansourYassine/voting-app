@@ -1,5 +1,6 @@
 import {
     RiBroadcastLine,
+    RiHourglassLine,
     RiRefreshLine,
     RiTrophyLine,
 } from "@remixicon/react";
@@ -97,6 +98,8 @@ export default function DisplayPage() {
                         total={activeState.total ?? 0}
                         scores={activeState.revealedScores ?? []}
                     />
+                ) : activeState.competition.stage === "DELIBERATION" ? (
+                    <DeliberationView />
                 ) : (
                     <LiveStageView state={activeState} />
                 )}
@@ -372,6 +375,39 @@ function TotalStageView({
                     ))}
                 </ul>
             ) : null}
+        </div>
+    );
+}
+
+function DeliberationView() {
+    return (
+        <div className="max-w-4xl">
+            <div className="mx-auto grid size-20 place-items-center rounded-full border border-primary-400/25 bg-primary-500/10 text-primary-300">
+                <RiHourglassLine aria-hidden="true" className="size-9" />
+            </div>
+            <p className="mt-8 font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                Final stage
+            </p>
+            <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl">
+                The committee is deliberating.
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-secondary-300 sm:text-lg">
+                Every speech has been scored. The judges are reviewing the
+                results and settling the official ranking. Please remain
+                seated; the winners will be announced here shortly.
+            </p>
+            <div
+                aria-hidden="true"
+                className="mt-10 flex items-center justify-center gap-2.5"
+            >
+                {[0, 1, 2].map((index) => (
+                    <span
+                        key={index}
+                        className="size-2 animate-pulse rounded-full bg-primary-400 [animation-duration:1.6s]"
+                        style={{ animationDelay: `${index * 220}ms` }}
+                    />
+                ))}
+            </div>
         </div>
     );
 }
