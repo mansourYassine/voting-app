@@ -3,6 +3,8 @@ services:
     build: ./frontend
     ports:
       - "5173:5173"
+    environment:
+      VITE_SERVER_URL: ${VITE_SERVER_URL:-http://localhost:3000}
     volumes:
       - ./frontend:/app
 
@@ -13,6 +15,7 @@ services:
     environment:
       DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET environment variable is required}
+      CLIENT_ORIGINS: ${CLIENT_ORIGINS:-http://localhost:5173}
     volumes:
       - ./backend:/app
 

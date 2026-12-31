@@ -4,6 +4,7 @@ import {
     setAccessToken,
 } from "./auth/session";
 import { type AuthResponse, type AuthUser, type LoginInput } from "./types/auth";
+import { API_BASE_URL, SERVER_BASE_URL } from "./config";
 import { type FieldError } from "./types/api";
 import {
     type Judge,
@@ -12,15 +13,8 @@ import {
 } from "./types/judge";
 import { type Trainee, type TraineeInput } from "./types/trainee";
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(
-    /\/$/,
-    ""
-);
-/**
- * Auth routes live at the server root (`/auth/...`), while the JSON API is
- * mounted under `/api`. Derive the root from the configured API URL.
- */
-const AUTH_BASE_URL = API_BASE_URL.replace(/\/api$/, "");
+
+const AUTH_BASE_URL = SERVER_BASE_URL;
 
 function resolveRequestUrl(path: string): string {
     return path.startsWith("/auth/")
