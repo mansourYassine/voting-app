@@ -10,13 +10,19 @@ import type { Socket } from "socket.io-client";
 import {
     ApiError,
     getVotingState,
+    openTrainee as openTraineeRequest,
     refreshAccessToken,
+    revealScores as revealScoresRequest,
     startCompetition as startCompetitionRequest,
     stopCompetition as stopCompetitionRequest,
+    submitCurrentVote,
 } from "../api";
 import { useAuth } from "../auth/useAuth";
 import { createCompetitionSocket } from "../lib/socket";
-import { type CompetitionVotingState } from "../types/voting";
+import {
+    type CompetitionVotingState,
+    type SubmitVoteInput,
+} from "../types/voting";
 import {
     CompetitionContext,
     type CompetitionConnectionStatus,
@@ -199,6 +205,24 @@ export default function CompetitionProvider({
         setError(null);
     }, []);
 
+    const openTrainee = useCallback(async (traineeId: number) => {
+        const nextState = await openTraineeRequest(traineeId);
+        setState(nextState);
+        setError(null);
+    }, []);
+
+    const submitVote = useCallback(async (input: SubmitVoteInput) => {
+        const nextState = await submitCurrentVote(input);
+        setState(nextState);
+        setError(null);
+    }, []);
+
+    const revealScores = useCallback(async () => {
+        const nextState = await revealScoresRequest();
+        setState(nextState);
+        setError(null);
+    }, []);
+
     const reconnect = useCallback(() => {
         const socket = socketRef.current;
 
@@ -238,6 +262,9 @@ export default function CompetitionProvider({
                 visibleState !== null && visibleState.competition !== null,
             start,
             stop,
+            openTrainee,
+            submitVote,
+            revealScores,
             reconnect,
         }),
         [
@@ -246,6 +273,9 @@ export default function CompetitionProvider({
             visibleError,
             start,
             stop,
+            openTrainee,
+            submitVote,
+            revealScores,
             reconnect,
         ]
     );

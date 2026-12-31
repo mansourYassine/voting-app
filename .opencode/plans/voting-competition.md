@@ -1,6 +1,6 @@
 # Voting Competition Plan
 
-Status: **Feature 1 landed; Features 2–7 remaining** (backend + admin + committee + main screen per feature).
+Status: **Features 1–2 landed; Features 3–7 remaining** (backend + admin + committee + main screen per feature).
 Date: 2026-12-31 (updated from 2026-12-26 design).
 Related: `.opencode/plans/voting-backend-api.md` (complete), `.opencode/plans/frontend-authentication.md` (complete), `.opencode/plans/trainee-photo-upload.md` (complete).
 
@@ -40,12 +40,13 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - [x] Auth (login/refresh/logout/me, guards, role routing) and admin CRUD for trainees/committee.
 - [x] Trainee photo upload/remove backend + static serving + admin form/list/overview (`Avatar`, `photoUrl`).
 
-## Current state after Feature 1
+## Current state after Feature 2
 
 - Backend Socket.IO: `backend/src/socket/competition.handlers.ts` (authenticated `/competition`), `display.handlers.ts` (public `/display`), `broadcast.ts` (role-filtered `competition:state` + public `display:state` after every committed voting mutation); test `voting.handlers.ts` removed.
-- Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`; voting API client functions in `src/api.ts`.
-- Routes: public `/display`; standalone `/admin/voting-dashboard` (active competition required) with Stop confirm dialog; setup routes redirect there while active; `/committee` is a state-driven waiting shell; `/admin` Overview starts via `POST /api/voting/start`; Final ranking removed from sidebar.
-- Still to build: Feature 2 voting/open flow; final ranking page; display trainee/scores/total/deliberation/final ranking states; end-competition handling (Feature 7).
+- Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback, plus `openTrainee`/`submitVote`/`revealScores` mutations), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`, `AdminVotingStage`, shared `VotingForm`, `TraineePortrait`; voting API client functions in `src/api.ts`.
+- Routes: public `/display`; standalone `/admin/voting-dashboard` (active competition required) with Stop confirm dialog; setup routes redirect there while active; `/committee` is state-driven; `/admin` Overview starts via `POST /api/voting/start`; Final ranking removed from sidebar.
+- Feature 2 voting flow: lobby Vote buttons open a trainee via `POST /api/voting/trainees/:traineeId/open`; admin VOTING stage shows trainee spotlight, shared voting form (prefilled own vote, submit/update), live voter checklist, and "Show scores" locked until every snapshot judge has voted (the button already calls `reveal-scores`; the SCORES screen itself is Feature 3); committee shows trainee info + photo, voting form, and "Vote recorded" with Edit before reveal, resetting to waiting/next form on stage/trainee change; display shows a large trainee photo/name/field VOTING page. Committee snapshots stay value-free.
+- Still to build: Feature 3+ (SCORES view, total/next, deliberation/ranking, publish/podium, end states and hardening).
 
 ## Working rules (feature by feature)
 
@@ -79,14 +80,14 @@ Frontend:
 ## Feature 2 — Open trainee and voting (admin + committee) + display trainee page
 
 Backend:
-- [ ] Ensure VOTING snapshots contain what the screens need: admin current trainee + judges with `hasVoted` + `ownVote`; committee current trainee (with `photoUrl`) + criteria ordered by `position` + `ownVote`/`hasVoted`; display only current trainee. Extend only if missing; broadcasts already wired in Feature 1.
+- [x] Ensure VOTING snapshots contain what the screens need: admin current trainee + judges with `hasVoted` + `ownVote`; committee current trainee (with `photoUrl`) + criteria ordered by `position` + `ownVote`/`hasVoted`; display only current trainee. Extend only if missing; broadcasts already wired in Feature 1. (Verified: existing snapshots already carried all of these.)
 
 Frontend:
-- [ ] Admin: lobby Vote button calls `POST /api/voting/trainees/:traineeId/open`; VOTING dashboard shows current trainee card, admin voting form, live voter checklist (who voted, no values), "Show scores" disabled with reason until every snapshot judge has voted.
-- [ ] Shared voting form component: 5 criteria in product order, integer 0–20 inputs, live computed average out of 20 displayed as whole number (half-up), submit/update (`PUT /api/voting/votes/current`), API error handling.
-- [ ] Committee: voting view with trainee info + photo, voting form, "Vote recorded" confirmation state with Edit before reveal, returning to waiting after open change.
-- [ ] Display: VOTING page with large trainee photo, full name, field.
-- [ ] Verify: admin opens trainee → all screens update live; admin and committee submit and update votes; invalid/partial scores rejected; voter checklist updates live; display shows trainee.
+- [x] Admin: lobby Vote button calls `POST /api/voting/trainees/:traineeId/open`; VOTING dashboard shows current trainee card, admin voting form, live voter checklist (who voted, no values), "Show scores" disabled with reason until every snapshot judge has voted.
+- [x] Shared voting form component: 5 criteria in product order, integer 0–20 inputs, live computed average out of 20 displayed as whole number (half-up), submit/update (`PUT /api/voting/votes/current`), API error handling.
+- [x] Committee: voting view with trainee info + photo, voting form, "Vote recorded" confirmation state with Edit before reveal, returning to waiting after open change.
+- [x] Display: VOTING page with large trainee photo, full name, field.
+- [x] Verify: admin opens trainee → all screens update live; admin and committee submit and update votes; invalid/partial scores rejected; voter checklist updates live; display shows trainee.
 
 ## Feature 3 — Reveal scores + display bar chart
 

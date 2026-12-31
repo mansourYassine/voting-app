@@ -6,10 +6,13 @@ import {
 import BrandMark from "../../components/layout/BrandMark";
 import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
+import TraineePortrait from "../../competition/TraineePortrait";
 import { useDisplayCompetition } from "../../competition/useDisplayCompetition";
 import { cn } from "../../lib/cn";
+import { fullName } from "../../lib/format";
 import {
     type CompetitionStage,
+    type CompetitionTrainee,
     type DisplayCompetitionState,
 } from "../../types/voting";
 
@@ -75,6 +78,11 @@ export default function DisplayPage() {
                     <StandbyView />
                 ) : activeState.competition.stage === "WAITING" ? (
                     <LobbyView />
+                ) : activeState.competition.stage === "VOTING" &&
+                  activeState.competition.currentTrainee ? (
+                    <VotingStageView
+                        trainee={activeState.competition.currentTrainee}
+                    />
                 ) : (
                     <LiveStageView state={activeState} />
                 )}
@@ -169,6 +177,40 @@ function LobbyView() {
                 aria-hidden="true"
                 className="mx-auto mt-10 h-px w-24 bg-primary-500/50"
             />
+        </div>
+    );
+}
+
+function VotingStageView({ trainee }: { trainee: CompetitionTrainee }) {
+    return (
+        <div className="w-full max-w-6xl">
+            <p className="font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                Voting is open
+            </p>
+            <div className="mt-8 flex flex-col items-center gap-8 sm:gap-10 lg:flex-row lg:items-center lg:justify-center lg:gap-16 lg:text-left">
+                <TraineePortrait
+                    firstName={trainee.firstName}
+                    lastName={trainee.lastName}
+                    photoUrl={trainee.photoUrl}
+                    alt={fullName(trainee)}
+                    className="h-64 w-52 rounded-[2rem] text-6xl shadow-2xl ring-4 ring-white/10 sm:h-80 sm:w-64 sm:text-7xl lg:h-[26rem] lg:w-[21rem] lg:text-8xl"
+                />
+                <div className="max-w-xl">
+                    <h1 className="font-display text-5xl leading-[1.02] font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl xl:text-8xl">
+                        {fullName(trainee)}
+                    </h1>
+                    <div
+                        aria-hidden="true"
+                        className="mx-auto mt-6 h-px w-20 bg-primary-500/50 lg:mx-0"
+                    />
+                    <p className="mt-6 text-lg leading-relaxed text-secondary-100 sm:text-2xl">
+                        {trainee.fieldOfStudy}
+                    </p>
+                    <p className="mt-2 text-sm tracking-wide text-secondary-300 sm:text-base">
+                        {trainee.pole} · {trainee.academicYear}
+                    </p>
+                </div>
+            </div>
         </div>
     );
 }
