@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { createTrainee } from "../../../api";
 import { fullName } from "../../../lib/format";
-import { type TraineeInput } from "../../../types/trainee";
+import { type TraineePayload } from "../../../types/trainee";
 import BackLink from "../../../components/layout/BackLink";
 import PageHeader from "../../../components/layout/PageHeader";
 import Panel from "../../../components/ui/Panel";
@@ -10,8 +10,8 @@ import TraineeForm from "../../../components/trainees/TraineeForm";
 export default function NewTraineePage() {
     const navigate = useNavigate();
 
-    async function handleSubmit(values: TraineeInput) {
-        const trainee = await createTrainee(values);
+    async function handleSubmit(payload: TraineePayload) {
+        const trainee = await createTrainee(payload);
 
         navigate("/admin/trainees", {
             state: { flash: `${fullName(trainee)} was added.` },
