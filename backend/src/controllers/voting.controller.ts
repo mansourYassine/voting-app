@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/unauthorized.error.js';
+import { broadcastCompetitionState } from '../socket/broadcast.js';
 import {
     endCompetition as endCompetitionService,
     getVotingState as getVotingStateService,
@@ -28,6 +29,7 @@ export async function startCompetition(
     }
 
     const state = await startCompetitionService(req.user.id);
+    await broadcastCompetitionState();
 
     res.status(201).json(state);
 }
@@ -37,6 +39,7 @@ export async function stopCompetition(
     res: Response
 ): Promise<void> {
     const state = await stopCompetitionService();
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -50,6 +53,7 @@ export async function openTrainee(
     }
 
     const state = await openTraineeService(Number(req.params.traineeId), req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -63,6 +67,7 @@ export async function submitCurrentVote(
     }
 
     const state = await submitCurrentVoteService(req.body, req.user);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -76,6 +81,7 @@ export async function revealScores(
     }
 
     const state = await revealScoresService(req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -89,6 +95,7 @@ export async function revealTotal(
     }
 
     const state = await revealTotalService(req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -102,6 +109,7 @@ export async function nextTrainee(
     }
 
     const state = await nextTraineeService(req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -115,6 +123,7 @@ export async function startDeliberation(
     }
 
     const state = await startDeliberationService(req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -128,6 +137,7 @@ export async function saveRanking(
     }
 
     const state = await saveRankingService(req.body, req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -141,6 +151,7 @@ export async function publishRanking(
     }
 
     const state = await publishRankingService(req.user.id);
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
@@ -150,6 +161,7 @@ export async function endCompetition(
     res: Response
 ): Promise<void> {
     const state = await endCompetitionService();
+    await broadcastCompetitionState();
 
     res.status(200).json(state);
 }
