@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { RiPlayCircleLine, RiTeamLine, RiUserLine } from "@remixicon/react";
+import {
+    RiPlayCircleLine,
+    RiTeamLine,
+    RiTrophyLine,
+    RiUserLine,
+} from "@remixicon/react";
 import { ApiError } from "../api";
 import { fullName } from "../lib/format";
 import { type AdminCompetitionState } from "../types/voting";
@@ -94,6 +99,34 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
                     </p>
                 </div>
             </section>
+
+            {state.trainees.length > 0 && remainingCount === 0 ? (
+                <Panel className="overflow-hidden border-primary-200 bg-primary-50">
+                    <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                        <div className="min-w-0">
+                            <Badge tone="gold">All speeches are in</Badge>
+                            <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-secondary-900">
+                                Start deliberation
+                            </h2>
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-primary-900/80">
+                                Every speaker has completed. Deliberation and
+                                final ranking controls arrive in the next step.
+                            </p>
+                        </div>
+                        <Button
+                            className="shrink-0"
+                            disabled
+                            title="Deliberation controls are coming next"
+                        >
+                            <RiTrophyLine
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                            Start deliberation
+                        </Button>
+                    </div>
+                </Panel>
+            ) : null}
 
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
                 <Panel className="overflow-hidden">
