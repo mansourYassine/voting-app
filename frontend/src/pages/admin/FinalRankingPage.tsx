@@ -6,7 +6,9 @@ import {
     RiCheckboxCircleLine,
     RiDraggable,
     RiFileListLine,
+    RiLockLine,
     RiSaveLine,
+    RiSendPlaneLine,
     RiTrophyLine,
 } from "@remixicon/react";
 import { ApiError } from "../../api";
@@ -19,20 +21,31 @@ import Alert from "../../components/ui/Alert";
 import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
+import Dialog from "../../components/ui/Dialog";
 import Panel from "../../components/ui/Panel";
 
 /**
  * Standalone deliberation page where the admin orders every snapshot trainee.
  * The default order follows the results (raw total descending); the saved
- * order persists as a draft until the ranking is published.
+ * order persists as a draft until the admin publishes it, after which the
+ * ranking is locked and shown on the main screen.
  */
 export default function FinalRankingPage() {
-    const { state, status, error, saveRanking, reconnect } = useCompetition();
+    const {
+        state,
+        status,
+        error,
+        saveRanking,
+        publishRanking,
+        reconnect,
+    } = useCompetition();
 
     const adminState =
         state !== null && state.competition !== null
             ? (state as AdminCompetitionState)
             : null;
+    const stage = adminState?.competition.stage ?? null;
+    const isFinal = stage === "FINAL";
 
     const results = adminState?.results ?? null;
     const ranking = adminState?.ranking ?? null;
@@ -53,13 +66,19 @@ export default function FinalRankingPage() {
         baseKey: string;
         ids: number[];
     }>({ baseKey: serverOrderKey, ids: serverOrder });
-    const orderedIds =
-        localOrder.baseKey === serverOrderKey ? localOrder.ids : serverOrder;
+    const orderedIds = isFinal
+        ? serverOrder
+        : localOrder.baseKey === serverOrderKey
+          ? localOrder.ids
+          : serverOrder;
     const [draggingId, setDraggingId] = useState<number | null>(null);
     const [dragOverId, setDragOverId] = useState<number | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [savedOrderKey, setSavedOrderKey] = useState<string | null>(null);
+    const [publishDialogOpen, setPublishDialogOpen] = useState(false);
+    const [publishError, setPublishError] = useState<string | null>(null);
+    const [isPublishing, setIsPublishing] = useState(false);
 
     const resultById = useMemo(
         () =>
@@ -84,7 +103,7 @@ export default function FinalRankingPage() {
         return <Navigate to="/admin" replace />;
     }
 
-    if (adminState.competition.stage !== "DELIBERATION") {
+    if (stage !== "DELIBERATION" && stage !== "FINAL") {
         return <Navigate to="/admin/voting-dashboard" replace />;
     }
 
@@ -94,11 +113,32 @@ export default function FinalRankingPage() {
     const localOrderKey = orderedIds.join(",");
     const isDirty = localOrderKey !== serverOrderKey;
     const justSaved =
-        !isDirty && savedOrderKey !== null && savedOrderKey === localOrderKey;
+        !isFinal &&
+        !isDirty &&
+        savedOrderKey !== null &&
+        savedOrderKey === localOrderKey;
     const hasSavedDraft = ranking !== null && ranking.length > 0;
+    const hasCompleteDraft =
+        hasSavedDraft &&
+        results !== null &&
+        results.length > 0 &&
+        ranking.length === results.length;
+    const canPublish =
+        !isFinal &&
+        hasCompleteDraft &&
+        !isDirty &&
+        !isSaving &&
+        !isPublishing;
+    const publishDisabledReason = !hasSavedDraft
+        ? "Save a complete ranking draft before publishing."
+        : !hasCompleteDraft
+          ? "The saved draft must include every speaker."
+          : isDirty
+            ? "Save your changes before publishing."
+            : undefined;
 
     function reorderTrainee(fromId: number, toId: number) {
-        if (isSaving || fromId === toId) {
+        if (isSaving || isFinal || fromId === toId) {
             return;
         }
 
@@ -119,7 +159,7 @@ export default function FinalRankingPage() {
     }
 
     function moveTrainee(traineeId: number, delta: number) {
-        if (isSaving) {
+        if (isSaving || isFinal) {
             return;
         }
 
@@ -157,11 +197,47 @@ export default function FinalRankingPage() {
         }
     }
 
+    function openPublishDialog() {
+        if (!canPublish) {
+            return;
+        }
+
+        setPublishError(null);
+        setPublishDialogOpen(true);
+    }
+
+    function closePublishDialog() {
+        if (isPublishing) {
+            return;
+        }
+
+        setPublishDialogOpen(false);
+        setPublishError(null);
+    }
+
+    async function handlePublishRanking() {
+        setPublishError(null);
+        setIsPublishing(true);
+
+        try {
+            await publishRanking();
+            setPublishDialogOpen(false);
+        } catch (publishFailure: unknown) {
+            setPublishError(
+                publishFailure instanceof ApiError
+                    ? publishFailure.message
+                    : "Could not publish the final ranking."
+            );
+        } finally {
+            setIsPublishing(false);
+        }
+    }
+
     function handleDragStart(
         event: DragEvent<HTMLLIElement>,
         traineeId: number
     ) {
-        if (isSaving) {
+        if (isSaving || isFinal) {
             event.preventDefault();
             return;
         }
@@ -239,23 +315,33 @@ export default function FinalRankingPage() {
                     />
                     <div className="relative max-w-2xl">
                         <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/6 px-3 py-1 text-xs font-medium text-secondary-100">
-                            <RiTrophyLine
-                                aria-hidden="true"
-                                className="size-3.5 text-primary-300"
-                            />
-                            Judges’ deliberation
+                            {isFinal ? (
+                                <RiLockLine
+                                    aria-hidden="true"
+                                    className="size-3.5 text-primary-300"
+                                />
+                            ) : (
+                                <RiTrophyLine
+                                    aria-hidden="true"
+                                    className="size-3.5 text-primary-300"
+                                />
+                            )}
+                            {isFinal
+                                ? "Final ranking published"
+                                : "Judges’ deliberation"}
                         </p>
                         <h1
                             id="ranking-title"
                             className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-white sm:text-5xl"
                         >
-                            Set the final ranking.
+                            {isFinal
+                                ? "The final ranking is live."
+                                : "Set the final ranking."}
                         </h1>
                         <p className="mt-4 max-w-xl text-sm leading-relaxed text-secondary-200 sm:text-base">
-                            Speakers start sorted by total score. Drag a row or
-                            use the arrows to settle the official order, then
-                            save the draft. Nothing is shown publicly until you
-                            publish the ranking.
+                            {isFinal
+                                ? "The official order is locked and now showing on the main screen. Ties are resolved and no further edits are possible."
+                                : "Speakers start sorted by total score. Drag a row or use the arrows to settle the official order, save the draft, then publish it to the main screen."}
                         </p>
                     </div>
                 </section>
@@ -267,10 +353,19 @@ export default function FinalRankingPage() {
                         </Alert>
                     ) : null}
 
-                    {justSaved ? (
+                    {isFinal ? (
+                        <Alert
+                            tone="success"
+                            title="Final ranking published"
+                        >
+                            The official ranking is locked and live on the main
+                            screen. The podium intro and full ranking stay
+                            visible to the audience until the competition ends.
+                        </Alert>
+                    ) : justSaved ? (
                         <Alert tone="success" title="Draft ranking saved">
-                            The order is stored. It will still be private until
-                            the ranking is published.
+                            The order is stored. Publish it when you are ready
+                            to reveal the winners on the main screen.
                         </Alert>
                     ) : null}
                 </div>
@@ -288,31 +383,59 @@ export default function FinalRankingPage() {
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                            {isDirty ? (
-                                <Badge tone="gold">Unsaved changes</Badge>
-                            ) : hasSavedDraft ? (
+                            {isFinal ? (
                                 <Badge tone="success">
-                                    <RiCheckboxCircleLine
+                                    <RiLockLine
                                         aria-hidden="true"
                                         className="mr-1 size-3.5"
                                     />
-                                    Draft saved
+                                    Published · locked
                                 </Badge>
                             ) : (
-                                <Badge tone="neutral">Default order</Badge>
+                                <>
+                                    {isDirty ? (
+                                        <Badge tone="gold">
+                                            Unsaved changes
+                                        </Badge>
+                                    ) : hasSavedDraft ? (
+                                        <Badge tone="success">
+                                            <RiCheckboxCircleLine
+                                                aria-hidden="true"
+                                                className="mr-1 size-3.5"
+                                            />
+                                            Draft saved
+                                        </Badge>
+                                    ) : (
+                                        <Badge tone="neutral">
+                                            Default order
+                                        </Badge>
+                                    )}
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            void handleSaveDraft();
+                                        }}
+                                        disabled={!isDirty || isSaving}
+                                    >
+                                        <RiSaveLine
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        {isSaving ? "Saving…" : "Save draft"}
+                                    </Button>
+                                    <Button
+                                        onClick={openPublishDialog}
+                                        disabled={!canPublish}
+                                        title={publishDisabledReason}
+                                    >
+                                        <RiSendPlaneLine
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        Show final ranking
+                                    </Button>
+                                </>
                             )}
-                            <Button
-                                onClick={() => {
-                                    void handleSaveDraft();
-                                }}
-                                disabled={!isDirty || isSaving}
-                            >
-                                <RiSaveLine
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                                {isSaving ? "Saving…" : "Save draft"}
-                            </Button>
                         </div>
                     </div>
 
@@ -322,49 +445,82 @@ export default function FinalRankingPage() {
                         </p>
                     ) : (
                         <ol
-                            aria-label="Final ranking draft order"
+                            aria-label={
+                                isFinal
+                                    ? "Final official ranking"
+                                    : "Final ranking draft order"
+                            }
                             className="divide-y divide-neutral-100"
                         >
                             {orderedResults.map((result, index) => {
                                 const trainee = result.trainee;
-                                const isDragging = draggingId === trainee.id;
-                                const isDragOver = dragOverId === trainee.id;
+                                const isDragging =
+                                    !isFinal && draggingId === trainee.id;
+                                const isDragOver =
+                                    !isFinal && dragOverId === trainee.id;
                                 const isFirst = index === 0;
                                 const isLast = index === orderedResults.length - 1;
 
                                 return (
                                     <li
                                         key={trainee.id}
-                                        draggable={!isSaving}
-                                        onDragStart={(event) =>
-                                            handleDragStart(event, trainee.id)
+                                        draggable={!isSaving && !isFinal}
+                                        onDragStart={
+                                            isFinal
+                                                ? undefined
+                                                : (event) =>
+                                                      handleDragStart(
+                                                          event,
+                                                          trainee.id
+                                                      )
                                         }
-                                        onDragOver={(event) =>
-                                            handleDragOver(event, trainee.id)
+                                        onDragOver={
+                                            isFinal
+                                                ? undefined
+                                                : (event) =>
+                                                      handleDragOver(
+                                                          event,
+                                                          trainee.id
+                                                      )
                                         }
-                                        onDrop={(event) =>
-                                            handleDrop(event, trainee.id)
+                                        onDrop={
+                                            isFinal
+                                                ? undefined
+                                                : (event) =>
+                                                      handleDrop(
+                                                          event,
+                                                          trainee.id
+                                                      )
                                         }
-                                        onDragEnd={handleDragEnd}
+                                        onDragEnd={
+                                            isFinal
+                                                ? undefined
+                                                : handleDragEnd
+                                        }
                                         className={cn(
                                             "flex items-center gap-3 px-4 py-3.5 transition-colors sm:gap-4 sm:px-6",
                                             isDragging && "opacity-50",
                                             isDragOver &&
-                                                "bg-primary-50 ring-1 ring-primary-300 ring-inset"
+                                                "bg-primary-50 ring-1 ring-primary-300 ring-inset",
+                                            isFinal &&
+                                                index < 3 &&
+                                                "bg-primary-50/50"
                                         )}
                                     >
-                                        <span
-                                            aria-hidden="true"
-                                            title="Drag to reorder"
-                                            className={cn(
-                                                "hidden shrink-0 text-neutral-400 sm:block",
-                                                isSaving
-                                                    ? "cursor-not-allowed"
-                                                    : "cursor-grab active:cursor-grabbing"
-                                            )}
-                                        >
-                                            <RiDraggable className="size-5" />
-                                        </span>
+                                        {isFinal ? null : (
+                                            <span
+                                                aria-hidden="true"
+                                                title="Drag to reorder"
+                                                className={cn(
+                                                    "hidden shrink-0 text-neutral-400 sm:block",
+                                                    isSaving
+                                                        ? "cursor-not-allowed"
+                                                        : "cursor-grab active:cursor-grabbing"
+                                                )}
+                                            >
+                                                <RiDraggable className="size-5" />
+                                            </span>
+                                        )}
 
                                         <span
                                             aria-label={`Rank ${index + 1}`}
@@ -406,40 +562,52 @@ export default function FinalRankingPage() {
                                             </span>
                                         </p>
 
-                                        <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:items-center">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="px-2"
-                                                aria-label={`Move ${fullName(trainee)} up`}
-                                                title="Move up"
-                                                onClick={() =>
-                                                    moveTrainee(trainee.id, -1)
-                                                }
-                                                disabled={isFirst || isSaving}
-                                            >
-                                                <RiArrowUpLine
-                                                    aria-hidden="true"
-                                                    className="size-4"
-                                                />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="px-2"
-                                                aria-label={`Move ${fullName(trainee)} down`}
-                                                title="Move down"
-                                                onClick={() =>
-                                                    moveTrainee(trainee.id, 1)
-                                                }
-                                                disabled={isLast || isSaving}
-                                            >
-                                                <RiArrowDownLine
-                                                    aria-hidden="true"
-                                                    className="size-4"
-                                                />
-                                            </Button>
-                                        </div>
+                                        {isFinal ? null : (
+                                            <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:items-center">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="px-2"
+                                                    aria-label={`Move ${fullName(trainee)} up`}
+                                                    title="Move up"
+                                                    onClick={() =>
+                                                        moveTrainee(
+                                                            trainee.id,
+                                                            -1
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        isFirst || isSaving
+                                                    }
+                                                >
+                                                    <RiArrowUpLine
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="px-2"
+                                                    aria-label={`Move ${fullName(trainee)} down`}
+                                                    title="Move down"
+                                                    onClick={() =>
+                                                        moveTrainee(
+                                                            trainee.id,
+                                                            1
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        isLast || isSaving
+                                                    }
+                                                >
+                                                    <RiArrowDownLine
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                </Button>
+                                            </div>
+                                        )}
                                     </li>
                                 );
                             })}
@@ -447,16 +615,68 @@ export default function FinalRankingPage() {
                     )}
 
                     <div className="flex items-start gap-2 border-t border-neutral-100 bg-neutral-50/70 px-5 py-3.5 text-xs text-neutral-500 sm:px-6">
-                        <RiFileListLine
-                            aria-hidden="true"
-                            className="mt-0.5 size-4 shrink-0"
-                        />
-                        On phones and tablets, use the up and down arrows to
-                        change the order. Ranks and totals are shown exactly as
-                        they will appear on the final board.
+                        {isFinal ? (
+                            <RiLockLine
+                                aria-hidden="true"
+                                className="mt-0.5 size-4 shrink-0"
+                            />
+                        ) : (
+                            <RiFileListLine
+                                aria-hidden="true"
+                                className="mt-0.5 size-4 shrink-0"
+                            />
+                        )}
+                        {isFinal
+                            ? "This ranking is published and locked. It stays on the main screen until the competition ends."
+                            : canPublish
+                              ? "The saved draft is complete. Publish it when you are ready to reveal the winners on the main screen."
+                              : publishDisabledReason ??
+                                "Save the complete ranking before publishing."}
                     </div>
                 </Panel>
             </main>
+
+            <Dialog
+                open={publishDialogOpen}
+                title="Publish the final ranking?"
+                description="The official ranking will appear on the main screen, starting with an animated top-3 podium before the full ordered list. Publishing locks the ranking permanently."
+                onClose={closePublishDialog}
+            >
+                <div className="mt-5 space-y-4">
+                    {publishError ? (
+                        <Alert
+                            tone="error"
+                            title="Couldn’t publish the ranking"
+                        >
+                            {publishError}
+                        </Alert>
+                    ) : null}
+
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button
+                            variant="secondary"
+                            onClick={closePublishDialog}
+                            disabled={isPublishing}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                void handlePublishRanking();
+                            }}
+                            disabled={isPublishing || !canPublish}
+                        >
+                            <RiSendPlaneLine
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                            {isPublishing
+                                ? "Publishing…"
+                                : "Show final ranking"}
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
         </div>
     );
 }

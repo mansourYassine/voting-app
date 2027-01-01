@@ -25,6 +25,7 @@ export interface CompetitionContextValue {
     nextTrainee: () => Promise<void>;
     startDeliberation: () => Promise<void>;
     saveRanking: (input: SaveRankingInput) => Promise<void>;
+    publishRanking: () => Promise<void>;
     reconnect: () => void;
 }
 
