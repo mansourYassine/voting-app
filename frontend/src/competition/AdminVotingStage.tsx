@@ -37,6 +37,10 @@ export default function AdminVotingStage({ state }: AdminVotingStageProps) {
     const hasOwnVote = state.ownVote !== null;
 
     async function handleRevealScores() {
+        if (isRevealing) {
+            return;
+        }
+
         setRevealError(null);
         setIsRevealing(true);
 

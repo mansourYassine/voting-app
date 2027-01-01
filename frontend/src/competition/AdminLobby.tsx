@@ -34,6 +34,10 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
         state.trainees.length > 0 && remainingCount === 0;
 
     async function handleOpen(traineeId: number) {
+        if (pendingTraineeId !== null) {
+            return;
+        }
+
         setOpenError(null);
         setPendingTraineeId(traineeId);
 
@@ -50,6 +54,10 @@ export default function AdminLobby({ state }: AdminLobbyProps) {
     }
 
     async function handleStartDeliberation() {
+        if (isStartingDeliberation) {
+            return;
+        }
+
         setDeliberationError(null);
         setIsStartingDeliberation(true);
 

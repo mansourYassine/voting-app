@@ -9,6 +9,7 @@ import {
 import type { Socket } from "socket.io-client";
 import {
     ApiError,
+    endCompetition as endCompetitionRequest,
     getVotingState,
     nextTrainee as nextTraineeRequest,
     openTrainee as openTraineeRequest,
@@ -259,6 +260,12 @@ export default function CompetitionProvider({
         setError(null);
     }, []);
 
+    const endCompetition = useCallback(async () => {
+        const nextState = await endCompetitionRequest();
+        setState(nextState);
+        setError(null);
+    }, []);
+
     const reconnect = useCallback(() => {
         const socket = socketRef.current;
 
@@ -306,6 +313,7 @@ export default function CompetitionProvider({
             startDeliberation,
             saveRanking,
             publishRanking,
+            endCompetition,
             reconnect,
         }),
         [
@@ -322,6 +330,7 @@ export default function CompetitionProvider({
             startDeliberation,
             saveRanking,
             publishRanking,
+            endCompetition,
             reconnect,
         ]
     );

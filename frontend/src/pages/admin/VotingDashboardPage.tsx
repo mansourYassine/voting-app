@@ -1,3 +1,4 @@
+import { Navigate } from "react-router";
 import {
     RiRefreshLine,
 } from "@remixicon/react";
@@ -44,13 +45,7 @@ export default function VotingDashboardPage() {
     }
 
     if (state.competition === null) {
-        return (
-            <CompetitionLoadingScreen
-                status="loading"
-                error="There is no active competition."
-                message="Returning to the admin overview…"
-            />
-        );
+        return <Navigate to="/admin" replace />;
     }
 
     const adminState = state as AdminCompetitionState;
@@ -114,8 +109,8 @@ export default function VotingDashboardPage() {
                                     : "Competition in progress"}
                             </h1>
                             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-neutral-600">
-                                The live controls for this stage are coming in
-                                the next update.
+                                This stage is not ready to display. Reconnect
+                                to refresh the live competition state.
                             </p>
                         </Panel>
                     )}

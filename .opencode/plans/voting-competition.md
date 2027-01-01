@@ -1,6 +1,6 @@
 # Voting Competition Plan
 
-Status: **Features 1–6 landed; Feature 7 remaining** (backend + admin + committee + main screen per feature).
+Status: **Features 1–7 landed** (backend + admin + committee + main screen per feature).
 Date: 2026-12-31 (updated from 2026-12-26 design).
 Related: `.opencode/plans/voting-backend-api.md` (complete), `.opencode/plans/frontend-authentication.md` (complete), `.opencode/plans/trainee-photo-upload.md` (complete).
 
@@ -40,7 +40,7 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - [x] Auth (login/refresh/logout/me, guards, role routing) and admin CRUD for trainees/committee.
 - [x] Trainee photo upload/remove backend + static serving + admin form/list/overview (`Avatar`, `photoUrl`).
 
-## Current state after Feature 6
+## Current state after Feature 7
 
 - Backend Socket.IO: `backend/src/socket/competition.handlers.ts` (authenticated `/competition`), `display.handlers.ts` (public `/display`), `broadcast.ts` (role-filtered `competition:state` + public `display:state` after every committed voting mutation); test `voting.handlers.ts` removed.
 - Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback, plus `openTrainee`/`submitVote`/`revealScores`/`revealTotal`/`nextTrainee` mutations), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`, `AdminVotingStage`, shared `VotingForm`, `TraineePortrait`; voting API client functions in `src/api.ts`.
@@ -50,7 +50,7 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - Feature 4 reveal-total/next flow: verified existing backend snapshots/broadcasts already carried rounded admin/display `total` in `TOTAL`, retained `revealedScores`, kept committee snapshots value-free, and updated completion flags/cleared `currentTrainee` on `next-trainee` (no backend code changes needed); frontend adds "Show total" to `AdminScoresStage`, `AdminTotalStage` (large `/100` total, retained per-judge scores, "Next trainee"), lobby "Start deliberation" placeholder when every snapshot trainee is completed (action wired in Feature 5), committee locked state for `SCORES`/`TOTAL` returning to waiting after next trainee, and display `TOTAL` page with large `/100` total plus compact per-judge scores (lobby copy now says "next speaker").
 - Feature 5 deliberation/ranking draft flow: verified existing backend `deliberation` and `PUT /ranking` snapshots/broadcasts already carried admin sorted `results` (rounded totals, raw ordering) and draft `ranking`, kept committee snapshots value-free, exposed only the DELIBERATION state on `/display` (no results/draft), and persisted draft rankings across refresh/reconnect (no backend code changes needed); frontend adds the working lobby "Start deliberation" action (`POST /api/voting/deliberation`, blocked until every snapshot trainee is completed), `AdminDeliberationStage` dashboard state with results overview and link to `/admin/voting-dashboard/ranking`, standalone `FinalRankingPage` (shared `CompetitionHeader` with Stop confirm, default raw-total order, drag-and-drop on desktop, move up/down buttons for mobile, ranks `1..N`, dirty/saved badges, Save draft via `PUT /api/voting/ranking` with error feedback, redirects outside DELIBERATION), committee "You're done" state for DELIBERATION/FINAL, and display "The committee is deliberating" page.
 - Feature 6 publish/podium flow: verified existing backend `publish-ranking` endpoint, completeness guard (`409` without a saved complete ranking), `FINAL` freeze (`PUT /ranking` rejected, repeat publish rejected), admin/display published ranking snapshots, committee value-free state, and broadcasts already satisfied the feature (no backend code changes needed); frontend adds the `publishRanking` provider mutation, "Show final ranking" confirmation flow on `FinalRankingPage` (disabled until a complete draft is saved with no unsaved edits), read-only/frozen `FINAL` ranking view with published feedback, dashboard `AdminFinalStage` with published ranking preview and disabled placeholder "End competition" (wired in Feature 7), and display `FINAL` sequence: animated top-3 podium first, then full ordered ranking with top 3 highlighted, driven by state so refresh/reconnect recovers; committee "You're done" FINAL state already worked.
-- Still to build: Feature 7 (end competition flow, setup unlock, done/display persistence after end, hardening, and polish).
+- Feature 7 end/hardening/polish flow: verified existing backend `end`/`stop` endpoints and broadcasts already return admin `{ competition: null }`, a committee completed FINAL snapshot (done state), and a display snapshot that keeps the published ranking after `end` until a new competition starts; `stop` returns committee/display to idle/standby and unlocks setup, and a new competition starts while old records remain. Frontend adds the `endCompetition` provider mutation and confirmed "End competition" flow on `AdminFinalStage` (`POST /api/voting/end` → redirect `/admin`, setup unlocked) with error/loading states; double-submit guards across mutations/forms; display fullscreen toggle, screen-reader stage announcements, reduced-motion podium skip, and wrapping header polish. End-to-end verification against an isolated temp database covered end/stop at every stage, invalid transitions, concurrent requests, empty roster start, unauthorized socket attempts, mid-vote reconnect, restart recovery, and privacy; backend build + frontend lint/build passed.
 
 ## Working rules (feature by feature)
 
@@ -140,17 +140,17 @@ Frontend:
 ## Feature 7 — End competition, done states, and hardening
 
 Backend:
-- [ ] Ensure `end` broadcast: admin idle `{ competition: null }`, committee completed done snapshot, display keeps final ranking after end until a new competition starts; new competition can start while old record remains.
-- [ ] Stop competition broadcast returns display/committee to idle/standby and unlocks admin setup.
+- [x] Ensure `end` broadcast: admin idle `{ competition: null }`, committee completed done snapshot, display keeps final ranking after end until a new competition starts; new competition can start while old record remains.
+- [x] Stop competition broadcast returns display/committee to idle/standby and unlocks admin setup.
 
 Frontend:
-- [ ] Admin: "End competition" (confirm) calls `POST /api/voting/end` → redirect to `/admin`, setup routes unlocked, new competition can start; Stop competition available across all active stages.
-- [ ] Committee: completion shows final "You're done" page; stopped → idle/waiting state.
-- [ ] Display: keeps published ranking after end; new competition start → lobby/waiting; Stop → standby.
-- [ ] Hardening: invalid transitions, double submits, mid-vote disconnects, backend restart recovery, unauthorized socket attempts, empty roster start errors.
-- [ ] Responsive/fullscreen/accessibility polish across admin, committee, and display.
-- [ ] Verify: end → admin setup unlocked, committee done, display keeps ranking; new competition starts; stop at every stage behaves correctly.
-- [ ] Final checks: `docker compose --env-file env/.env exec frontend npm run lint`, `docker compose --env-file env/.env exec frontend npm run build`, `docker compose --env-file env/.env exec backend npm run build`.
+- [x] Admin: "End competition" (confirm) calls `POST /api/voting/end` → redirect to `/admin`, setup routes unlocked, new competition can start; Stop competition available across all active stages.
+- [x] Committee: completion shows final "You're done" page; stopped → idle/waiting state.
+- [x] Display: keeps published ranking after end; new competition start → lobby/waiting; Stop → standby.
+- [x] Hardening: invalid transitions, double submits, mid-vote disconnects, backend restart recovery, unauthorized socket attempts, empty roster start errors.
+- [x] Responsive/fullscreen/accessibility polish across admin, committee, and display.
+- [x] Verify: end → admin setup unlocked, committee done, display keeps ranking; new competition starts; stop at every stage behaves correctly.
+- [x] Final checks: `docker compose --env-file env/.env exec frontend npm run lint`, `docker compose --env-file env/.env exec frontend npm run build`, `docker compose --env-file env/.env exec backend npm run build`.
 
 ## Assumptions and risks
 

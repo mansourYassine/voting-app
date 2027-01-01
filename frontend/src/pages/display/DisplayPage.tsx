@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
     RiBroadcastLine,
+    RiFullscreenExitLine,
+    RiFullscreenLine,
     RiHourglassLine,
     RiRefreshLine,
     RiSparklingLine,
@@ -31,6 +33,31 @@ const STAGE_LABELS: Record<CompetitionStage, string> = {
     FINAL: "Final ranking",
 };
 
+function describeDisplayAnnouncement(
+    activeState: DisplayCompetitionState | null
+): string {
+    if (activeState === null) {
+        return "Standby. The stage is being prepared.";
+    }
+
+    const { stage, currentTrainee } = activeState.competition;
+
+    if (stage === "WAITING") {
+        return "Lobby. The next speaker is about to begin.";
+    }
+
+    if (stage === "FINAL") {
+        return "Final ranking revealed.";
+    }
+
+    if (stage === "DELIBERATION") {
+        return "The committee is deliberating.";
+    }
+
+    const speaker = currentTrainee ? ` for ${fullName(currentTrainee)}` : "";
+    return `${STAGE_LABELS[stage]}${speaker}.`;
+}
+
 export default function DisplayPage() {
     const { state, status, error, retry } = useDisplayCompetition();
     const activeState =
@@ -53,7 +80,7 @@ export default function DisplayPage() {
                 className="pointer-events-none absolute -right-24 top-1/3 size-[26rem] rounded-full bg-primary-500/[0.05] blur-3xl"
             />
 
-            <header className="relative flex items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12">
+            <header className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-6 sm:px-8 lg:px-12">
                 <BrandMark />
                 <div className="flex items-center gap-2">
                     {status === "reconnecting" ? (
@@ -70,10 +97,16 @@ export default function DisplayPage() {
                             Live
                         </span>
                     ) : null}
+                    <FullscreenToggle />
                 </div>
             </header>
 
             <main className="relative flex flex-1 flex-col items-center justify-center px-5 py-10 text-center sm:px-8 lg:px-12">
+                {state !== null ? (
+                    <p role="status" aria-live="polite" className="sr-only">
+                        {describeDisplayAnnouncement(activeState)}
+                    </p>
+                ) : null}
                 {state === null ? (
                     <ConnectionView
                         error={error}
@@ -105,7 +138,10 @@ export default function DisplayPage() {
                 ) : activeState.competition.stage === "DELIBERATION" ? (
                     <DeliberationView />
                 ) : activeState.competition.stage === "FINAL" ? (
-                    <FinalRankingView ranking={activeState.ranking ?? []} />
+                    <FinalRankingView
+                        key={activeState.competition.id}
+                        ranking={activeState.ranking ?? []}
+                    />
                 ) : (
                     <LiveStageView state={activeState} />
                 )}
@@ -115,6 +151,73 @@ export default function DisplayPage() {
                 <span>CMC Public Speaking Competition</span>
             </footer>
         </div>
+    );
+}
+
+function FullscreenToggle() {
+    const [isSupported] = useState(
+        () =>
+            typeof document !== "undefined" &&
+            Boolean(document.fullscreenEnabled)
+    );
+    const [isFullscreen, setIsFullscreen] = useState(
+        () =>
+            typeof document !== "undefined" &&
+            document.fullscreenElement !== null
+    );
+
+    useEffect(() => {
+        function handleFullscreenChange() {
+            setIsFullscreen(document.fullscreenElement !== null);
+        }
+
+        document.addEventListener("fullscreenchange", handleFullscreenChange);
+
+        return () => {
+            document.removeEventListener(
+                "fullscreenchange",
+                handleFullscreenChange
+            );
+        };
+    }, []);
+
+    if (!isSupported) {
+        return null;
+    }
+
+    async function toggleFullscreen() {
+        try {
+            if (document.fullscreenElement !== null) {
+                await document.exitFullscreen();
+            } else {
+                await document.documentElement.requestFullscreen();
+            }
+        } catch {
+            // Browsers can reject fullscreen changes without a user gesture.
+        }
+    }
+
+    const label = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
+
+    return (
+        <button
+            type="button"
+            aria-label={label}
+            title={label}
+            onClick={() => {
+                void toggleFullscreen();
+            }}
+            className="inline-flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-secondary-100 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-primary-300"
+        >
+            {isFullscreen ? (
+                <RiFullscreenExitLine
+                    aria-hidden="true"
+                    className="size-4"
+                />
+            ) : (
+                <RiFullscreenLine aria-hidden="true" className="size-4" />
+            )}
+        </button>
     );
 }
 
@@ -479,15 +582,23 @@ const DEFAULT_RANK_TONE = {
 };
 
 function FinalRankingView({ ranking }: { ranking: RankingEntry[] }) {
-    const [showFullRanking, setShowFullRanking] = useState(false);
+    const [showFullRanking, setShowFullRanking] = useState(
+        () =>
+            typeof window !== "undefined" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
 
     useEffect(() => {
+        if (showFullRanking) {
+            return;
+        }
+
         const timer = window.setTimeout(() => {
             setShowFullRanking(true);
         }, PODIUM_DURATION_MS);
 
         return () => window.clearTimeout(timer);
-    }, []);
+    }, [showFullRanking]);
 
     const orderedRanking = [...ranking].sort((a, b) => a.rank - b.rank);
 
@@ -532,7 +643,11 @@ function PodiumView({ ranking }: { ranking: RankingEntry[] }) {
                 </p>
             </div>
 
-            <div className="mx-auto mt-8 flex w-full max-w-5xl items-end justify-center gap-2.5 text-center sm:mt-10 sm:gap-5 lg:gap-8">
+            <div
+                role="group"
+                aria-label="Top three speakers podium"
+                className="mx-auto mt-8 flex w-full max-w-5xl items-end justify-center gap-2.5 text-center sm:mt-10 sm:gap-5 lg:gap-8"
+            >
                 {podiumOrder.map((entry, index) => {
                     const tone =
                         PODIUM_TONES[entry.rank] ?? PODIUM_TONES[3];

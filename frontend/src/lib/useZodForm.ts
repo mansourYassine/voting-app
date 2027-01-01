@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { type ZodError, type ZodType } from "zod";
 import { ApiError } from "../api";
 import { type FieldError } from "../types/api";
@@ -24,6 +24,7 @@ export function useZodForm<T extends object>({
     const [errors, setErrors] = useState<FieldErrors>({});
     const [formError, setFormError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const submittingRef = useRef(false);
 
     const setValue = useCallback(<K extends keyof T>(field: K, value: T[K]) => {
         setValues((current) => ({ ...current, [field]: value }));
@@ -44,6 +45,10 @@ export function useZodForm<T extends object>({
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        if (submittingRef.current) {
+            return;
+        }
+
         const form = event.currentTarget;
         setFormError(null);
 
@@ -59,6 +64,7 @@ export function useZodForm<T extends object>({
         const parsedValues = result.data;
 
         setErrors({});
+        submittingRef.current = true;
         setIsSubmitting(true);
 
         async function submit() {
@@ -74,6 +80,7 @@ export function useZodForm<T extends object>({
 
                 setFormError(errorMessage(error));
             } finally {
+                submittingRef.current = false;
                 setIsSubmitting(false);
             }
         }

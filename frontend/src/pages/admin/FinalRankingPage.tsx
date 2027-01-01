@@ -13,6 +13,7 @@ import {
 } from "@remixicon/react";
 import { ApiError } from "../../api";
 import CompetitionHeader from "../../competition/CompetitionHeader";
+import CompetitionLoadingScreen from "../../competition/CompetitionLoadingScreen";
 import { useCompetition } from "../../competition/useCompetition";
 import { cn } from "../../lib/cn";
 import { fullName } from "../../lib/format";
@@ -90,12 +91,12 @@ export default function FinalRankingPage() {
 
     if (state === null) {
         return (
-            <div className="min-h-dvh bg-neutral-100">
-                <CompetitionHeader backTo={{ to: "/admin/voting-dashboard", label: "Dashboard" }} />
-                <p className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-neutral-600">
-                    Loading the final ranking…
-                </p>
-            </div>
+            <CompetitionLoadingScreen
+                status={status}
+                error={error}
+                onRetry={reconnect}
+                message="Loading the final ranking…"
+            />
         );
     }
 
@@ -179,6 +180,10 @@ export default function FinalRankingPage() {
     }
 
     async function handleSaveDraft() {
+        if (isSaving || isFinal) {
+            return;
+        }
+
         setSaveError(null);
         setIsSaving(true);
 
@@ -216,6 +221,10 @@ export default function FinalRankingPage() {
     }
 
     async function handlePublishRanking() {
+        if (isPublishing || !canPublish) {
+            return;
+        }
+
         setPublishError(null);
         setIsPublishing(true);
 

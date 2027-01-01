@@ -58,6 +58,10 @@ export default function CommitteeHomePage() {
     }
 
     async function handleLogout() {
+        if (isLoggingOut) {
+            return;
+        }
+
         setIsLoggingOut(true);
         await logout();
         navigate("/login", { replace: true });
@@ -70,7 +74,7 @@ export default function CommitteeHomePage() {
 
     const header = (
         <header className="bg-secondary-950 px-4 py-4 sm:px-8">
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 sm:gap-4">
                 <div className="flex items-center gap-3">
                     <BrandMark compact />
                     <ConnectionBadge status={status} />

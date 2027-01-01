@@ -35,6 +35,10 @@ export default function CompetitionHeader({ backTo }: CompetitionHeaderProps) {
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     async function handleStop() {
+        if (isStopping) {
+            return;
+        }
+
         setStopError(null);
         setIsStopping(true);
 
@@ -52,6 +56,10 @@ export default function CompetitionHeader({ backTo }: CompetitionHeaderProps) {
     }
 
     async function handleLogout() {
+        if (isLoggingOut) {
+            return;
+        }
+
         setIsLoggingOut(true);
         await logout();
         navigate("/login", { replace: true });
@@ -75,7 +83,7 @@ export default function CompetitionHeader({ backTo }: CompetitionHeaderProps) {
                         <ConnectionBadge status={status} />
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
                         {backTo ? (
                             <Link
                                 to={backTo.to}
@@ -131,6 +139,7 @@ export default function CompetitionHeader({ backTo }: CompetitionHeaderProps) {
                         <Button
                             variant="danger"
                             size="sm"
+                            className="whitespace-nowrap"
                             onClick={() => {
                                 setStopError(null);
                                 setStopDialogOpen(true);
