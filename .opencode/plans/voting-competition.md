@@ -1,6 +1,6 @@
 # Voting Competition Plan
 
-Status: **Features 1–5 landed; Features 6–7 remaining** (backend + admin + committee + main screen per feature).
+Status: **Features 1–6 landed; Feature 7 remaining** (backend + admin + committee + main screen per feature).
 Date: 2026-12-31 (updated from 2026-12-26 design).
 Related: `.opencode/plans/voting-backend-api.md` (complete), `.opencode/plans/frontend-authentication.md` (complete), `.opencode/plans/trainee-photo-upload.md` (complete).
 
@@ -40,7 +40,7 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - [x] Auth (login/refresh/logout/me, guards, role routing) and admin CRUD for trainees/committee.
 - [x] Trainee photo upload/remove backend + static serving + admin form/list/overview (`Avatar`, `photoUrl`).
 
-## Current state after Feature 5
+## Current state after Feature 6
 
 - Backend Socket.IO: `backend/src/socket/competition.handlers.ts` (authenticated `/competition`), `display.handlers.ts` (public `/display`), `broadcast.ts` (role-filtered `competition:state` + public `display:state` after every committed voting mutation); test `voting.handlers.ts` removed.
 - Frontend live foundation: `src/competition/` has `CompetitionProvider`/`useCompetition` (socket auth + token refresh/reconnect + REST fallback, plus `openTrainee`/`submitVote`/`revealScores`/`revealTotal`/`nextTrainee` mutations), `useDisplayCompetition`, route guards, connection/loading components, `AdminLobby`, `AdminVotingStage`, shared `VotingForm`, `TraineePortrait`; voting API client functions in `src/api.ts`.
@@ -49,7 +49,8 @@ Turn the existing trainee/committee/admin CRUD app into the live competition sys
 - Feature 3 reveal-scores flow: verified existing backend snapshots/broadcasts already carried rounded admin/display `revealedScores` in `SCORES`, kept committee snapshots value-free, and rejected post-reveal votes with `409` (no backend code changes needed); frontend adds `AdminScoresStage` (read-only per-judge scores, voting locked), committee locked/waiting state, and display SCORES horizontal bar chart with animated bars, plus reconnect/refresh recovery.
 - Feature 4 reveal-total/next flow: verified existing backend snapshots/broadcasts already carried rounded admin/display `total` in `TOTAL`, retained `revealedScores`, kept committee snapshots value-free, and updated completion flags/cleared `currentTrainee` on `next-trainee` (no backend code changes needed); frontend adds "Show total" to `AdminScoresStage`, `AdminTotalStage` (large `/100` total, retained per-judge scores, "Next trainee"), lobby "Start deliberation" placeholder when every snapshot trainee is completed (action wired in Feature 5), committee locked state for `SCORES`/`TOTAL` returning to waiting after next trainee, and display `TOTAL` page with large `/100` total plus compact per-judge scores (lobby copy now says "next speaker").
 - Feature 5 deliberation/ranking draft flow: verified existing backend `deliberation` and `PUT /ranking` snapshots/broadcasts already carried admin sorted `results` (rounded totals, raw ordering) and draft `ranking`, kept committee snapshots value-free, exposed only the DELIBERATION state on `/display` (no results/draft), and persisted draft rankings across refresh/reconnect (no backend code changes needed); frontend adds the working lobby "Start deliberation" action (`POST /api/voting/deliberation`, blocked until every snapshot trainee is completed), `AdminDeliberationStage` dashboard state with results overview and link to `/admin/voting-dashboard/ranking`, standalone `FinalRankingPage` (shared `CompetitionHeader` with Stop confirm, default raw-total order, drag-and-drop on desktop, move up/down buttons for mobile, ranks `1..N`, dirty/saved badges, Save draft via `PUT /api/voting/ranking` with error feedback, redirects outside DELIBERATION), committee "You're done" state for DELIBERATION/FINAL, and display "The committee is deliberating" page.
-- Still to build: Feature 6+ (publish ranking/podium and full ranking, end states and hardening).
+- Feature 6 publish/podium flow: verified existing backend `publish-ranking` endpoint, completeness guard (`409` without a saved complete ranking), `FINAL` freeze (`PUT /ranking` rejected, repeat publish rejected), admin/display published ranking snapshots, committee value-free state, and broadcasts already satisfied the feature (no backend code changes needed); frontend adds the `publishRanking` provider mutation, "Show final ranking" confirmation flow on `FinalRankingPage` (disabled until a complete draft is saved with no unsaved edits), read-only/frozen `FINAL` ranking view with published feedback, dashboard `AdminFinalStage` with published ranking preview and disabled placeholder "End competition" (wired in Feature 7), and display `FINAL` sequence: animated top-3 podium first, then full ordered ranking with top 3 highlighted, driven by state so refresh/reconnect recovers; committee "You're done" FINAL state already worked.
+- Still to build: Feature 7 (end competition flow, setup unlock, done/display persistence after end, hardening, and polish).
 
 ## Working rules (feature by feature)
 
@@ -129,12 +130,12 @@ Frontend:
 ## Feature 6 — Publish ranking + display podium and full ranking
 
 Backend:
-- [ ] Ensure `publish-ranking` broadcast freezes ranking (`PUT /ranking` rejected in `FINAL`); admin frozen ranking; display public final ranking; committee stays done.
+- [x] Ensure `publish-ranking` broadcast freezes ranking (`PUT /ranking` rejected in `FINAL`); admin frozen ranking; display public final ranking; committee stays done. (Existing endpoint, snapshots/broadcasts, and freeze guard already satisfied this; verified end-to-end against an isolated temp database.)
 
 Frontend:
-- [ ] Admin: "Show final ranking" on the ranking page (requires saved complete ranking) calls `POST /api/voting/publish-ranking`; FINAL makes ranking read-only/frozen with feedback; dashboard FINAL state shows ranking preview + "End competition" button (wired in Feature 7).
-- [ ] Display: FINAL plays top-3 podium animation first, then shows full ordered ranking with top 3 highlighted; persists across refresh/reconnect; responsive/fullscreen.
-- [ ] Verify: publish without complete ranking → 409; publish freezes edits; podium animation then full list; committee unaffected.
+- [x] Admin: "Show final ranking" on the ranking page (requires saved complete ranking) calls `POST /api/voting/publish-ranking`; FINAL makes ranking read-only/frozen with feedback; dashboard FINAL state shows ranking preview + "End competition" button (wired in Feature 7).
+- [x] Display: FINAL plays top-3 podium animation first, then shows full ordered ranking with top 3 highlighted; persists across refresh/reconnect; responsive/fullscreen.
+- [x] Verify: publish without complete ranking → 409; publish freezes edits; podium animation then full list; committee unaffected.
 
 ## Feature 7 — End competition, done states, and hardening
 
