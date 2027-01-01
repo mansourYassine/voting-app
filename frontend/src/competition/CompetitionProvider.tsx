@@ -12,6 +12,7 @@ import {
     getVotingState,
     nextTrainee as nextTraineeRequest,
     openTrainee as openTraineeRequest,
+    publishRanking as publishRankingRequest,
     refreshAccessToken,
     revealScores as revealScoresRequest,
     revealTotal as revealTotalRequest,
@@ -252,6 +253,12 @@ export default function CompetitionProvider({
         setError(null);
     }, []);
 
+    const publishRanking = useCallback(async () => {
+        const nextState = await publishRankingRequest();
+        setState(nextState);
+        setError(null);
+    }, []);
+
     const reconnect = useCallback(() => {
         const socket = socketRef.current;
 
@@ -298,6 +305,7 @@ export default function CompetitionProvider({
             nextTrainee,
             startDeliberation,
             saveRanking,
+            publishRanking,
             reconnect,
         }),
         [
@@ -313,6 +321,7 @@ export default function CompetitionProvider({
             nextTrainee,
             startDeliberation,
             saveRanking,
+            publishRanking,
             reconnect,
         ]
     );
