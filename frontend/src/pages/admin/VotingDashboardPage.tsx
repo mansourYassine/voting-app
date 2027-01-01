@@ -4,6 +4,7 @@ import {
 import CompetitionLoadingScreen from "../../competition/CompetitionLoadingScreen";
 import CompetitionHeader from "../../competition/CompetitionHeader";
 import AdminDeliberationStage from "../../competition/AdminDeliberationStage";
+import AdminFinalStage from "../../competition/AdminFinalStage";
 import AdminLobby from "../../competition/AdminLobby";
 import AdminScoresStage from "../../competition/AdminScoresStage";
 import AdminTotalStage from "../../competition/AdminTotalStage";
@@ -98,6 +99,8 @@ export default function VotingDashboardPage() {
                         <AdminTotalStage state={adminState} />
                     ) : adminState.competition.stage === "DELIBERATION" ? (
                         <AdminDeliberationStage state={adminState} />
+                    ) : adminState.competition.stage === "FINAL" ? (
+                        <AdminFinalStage state={adminState} />
                     ) : (
                         <Panel className="px-6 py-12 text-center">
                             <Badge tone="gold">

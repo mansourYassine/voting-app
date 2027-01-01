@@ -76,8 +76,8 @@ export default function AdminDeliberationStage({
                         </h2>
                         <p className="mt-2 text-sm leading-relaxed text-primary-900/80">
                             {hasCompleteDraft
-                                ? "Your draft order is stored. Adjust it at any time during deliberation; publishing the final ranking comes next."
-                                : "Speakers start sorted by total score. Drag to reorder or use the move buttons, then save the draft."}
+                                ? "Your draft order is complete and stored. Open the ranking page to review it and publish the final ranking to the main screen."
+                                : "Speakers start sorted by total score. Drag to reorder or use the move buttons, save the draft, then publish the final ranking."}
                         </p>
                         <Link
                             to="/admin/voting-dashboard/ranking"
