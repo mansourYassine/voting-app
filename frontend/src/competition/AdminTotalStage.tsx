@@ -48,6 +48,10 @@ export default function AdminTotalStage({ state }: AdminTotalStageProps) {
         state.trainees.length - completedCount - 1;
 
     async function handleNextTrainee() {
+        if (isAdvancing) {
+            return;
+        }
+
         setNextError(null);
         setIsAdvancing(true);
 

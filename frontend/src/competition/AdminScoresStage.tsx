@@ -43,6 +43,10 @@ export default function AdminScoresStage({ state }: AdminScoresStageProps) {
     );
 
     async function handleRevealTotal() {
+        if (isRevealing) {
+            return;
+        }
+
         setRevealError(null);
         setIsRevealing(true);
 

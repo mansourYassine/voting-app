@@ -81,6 +81,10 @@ export default function AdminLayout() {
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     async function handleLogout() {
+        if (isLoggingOut) {
+            return;
+        }
+
         setIsLoggingOut(true);
         await logout();
         navigate("/login", { replace: true });

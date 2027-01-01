@@ -101,6 +101,10 @@ export default function OverviewPage() {
     }
 
     async function handleStart() {
+        if (isStarting) {
+            return;
+        }
+
         setStartError(null);
         setIsStarting(true);
 
