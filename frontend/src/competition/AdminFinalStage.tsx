@@ -1,15 +1,21 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import {
     RiCheckboxCircleLine,
     RiLockLine,
     RiStopCircleLine,
     RiTrophyLine,
 } from "@remixicon/react";
+import { ApiError } from "../api";
 import { fullName } from "../lib/format";
 import { type AdminCompetitionState } from "../types/voting";
+import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
+import Dialog from "../components/ui/Dialog";
 import Panel from "../components/ui/Panel";
+import { useCompetition } from "./useCompetition";
 
 interface AdminFinalStageProps {
     state: AdminCompetitionState;
@@ -20,7 +26,48 @@ interface AdminFinalStageProps {
  * screen while the admin waits to close out the competition.
  */
 export default function AdminFinalStage({ state }: AdminFinalStageProps) {
+    const navigate = useNavigate();
+    const { endCompetition } = useCompetition();
+    const [endDialogOpen, setEndDialogOpen] = useState(false);
+    const [endError, setEndError] = useState<string | null>(null);
+    const [isEnding, setIsEnding] = useState(false);
     const ranking = state.ranking ?? [];
+
+    function openEndDialog() {
+        setEndError(null);
+        setEndDialogOpen(true);
+    }
+
+    function closeEndDialog() {
+        if (isEnding) {
+            return;
+        }
+
+        setEndDialogOpen(false);
+        setEndError(null);
+    }
+
+    async function handleEndCompetition() {
+        if (isEnding) {
+            return;
+        }
+
+        setEndError(null);
+        setIsEnding(true);
+
+        try {
+            await endCompetition();
+            setEndDialogOpen(false);
+            navigate("/admin", { replace: true });
+        } catch (error: unknown) {
+            setEndError(
+                error instanceof ApiError
+                    ? error.message
+                    : "Could not end the competition."
+            );
+            setIsEnding(false);
+        }
+    }
 
     return (
         <div className="space-y-6">
@@ -74,14 +121,13 @@ export default function AdminFinalStage({ state }: AdminFinalStageProps) {
                         </h2>
                         <p className="mt-2 text-sm leading-relaxed text-primary-900/80">
                             Committee members see their completion screen and
-                            the main display keeps the winners on screen until
-                            the competition is closed.
+                            the main display keeps the winners on screen.
+                            Ending the competition closes this session and
+                            unlocks the admin setup.
                         </p>
                         <Button
-                            variant="secondary"
                             className="mt-5 w-full"
-                            disabled
-                            title="Ending the competition will be available in the next update."
+                            onClick={openEndDialog}
                         >
                             <RiStopCircleLine
                                 aria-hidden="true"
@@ -95,9 +141,9 @@ export default function AdminFinalStage({ state }: AdminFinalStageProps) {
                             aria-hidden="true"
                             className="mt-0.5 size-4 shrink-0"
                         />
-                        The ranking is frozen after publishing. Ending the
-                        competition and unlocking setup comes in the next
-                        update.
+                        The ranking is frozen after publishing. After ending,
+                        the display keeps this final ranking until a new
+                        competition starts.
                     </div>
                 </Panel>
 
@@ -171,6 +217,43 @@ export default function AdminFinalStage({ state }: AdminFinalStageProps) {
                     )}
                 </Panel>
             </div>
+
+            <Dialog
+                open={endDialogOpen}
+                title="End the competition?"
+                description="Ending closes this competition for the committee and unlocks the admin setup for a new event. The record is preserved and the display keeps the published ranking until a new competition starts."
+                onClose={closeEndDialog}
+            >
+                <div className="mt-5 space-y-4">
+                    {endError ? (
+                        <Alert tone="error" title="Couldn’t end the competition">
+                            {endError}
+                        </Alert>
+                    ) : null}
+
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button
+                            variant="secondary"
+                            onClick={closeEndDialog}
+                            disabled={isEnding}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                void handleEndCompetition();
+                            }}
+                            disabled={isEnding}
+                        >
+                            <RiStopCircleLine
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                            {isEnding ? "Ending…" : "End competition"}
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
         </div>
     );
 }
