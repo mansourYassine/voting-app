@@ -1,7 +1,10 @@
+import { useEffect, useState } from "react";
 import {
     RiBroadcastLine,
     RiHourglassLine,
     RiRefreshLine,
+    RiSparklingLine,
+    RiTrophyFill,
     RiTrophyLine,
 } from "@remixicon/react";
 import BrandMark from "../../components/layout/BrandMark";
@@ -16,6 +19,7 @@ import {
     type CompetitionTrainee,
     type DisplayCompetitionState,
     type JudgeScore,
+    type RankingEntry,
 } from "../../types/voting";
 
 const STAGE_LABELS: Record<CompetitionStage, string> = {
@@ -100,6 +104,8 @@ export default function DisplayPage() {
                     />
                 ) : activeState.competition.stage === "DELIBERATION" ? (
                     <DeliberationView />
+                ) : activeState.competition.stage === "FINAL" ? (
+                    <FinalRankingView ranking={activeState.ranking ?? []} />
                 ) : (
                     <LiveStageView state={activeState} />
                 )}
@@ -408,6 +414,330 @@ function DeliberationView() {
                     />
                 ))}
             </div>
+        </div>
+    );
+}
+
+const PODIUM_DURATION_MS = 6500;
+
+const PODIUM_TONES: Record<
+    number,
+    {
+        column: string;
+        portrait: string;
+        bar: string;
+    }
+> = {
+    1: {
+        column: "max-w-44 sm:max-w-56 lg:max-w-64",
+        portrait:
+            "h-28 w-24 rounded-2xl text-3xl ring-4 ring-primary-300/50 shadow-2xl sm:h-40 sm:w-32 sm:text-5xl lg:h-48 lg:w-40 lg:text-6xl",
+        bar: "h-32 bg-gradient-to-t from-primary-600 via-primary-400 to-primary-300 text-secondary-950 sm:h-44 lg:h-52",
+    },
+    2: {
+        column: "max-w-36 sm:max-w-44 lg:max-w-52",
+        portrait:
+            "h-24 w-20 rounded-2xl text-2xl ring-4 ring-secondary-200/40 shadow-2xl sm:h-32 sm:w-28 sm:text-4xl lg:h-40 lg:w-32 lg:text-5xl",
+        bar: "h-24 bg-gradient-to-t from-secondary-500 via-secondary-300 to-secondary-200 text-secondary-950 sm:h-32 lg:h-40",
+    },
+    3: {
+        column: "max-w-36 sm:max-w-44 lg:max-w-52",
+        portrait:
+            "h-20 w-16 rounded-2xl text-2xl ring-4 ring-orange-300/40 shadow-2xl sm:h-28 sm:w-24 sm:text-3xl lg:h-36 lg:w-28 lg:text-4xl",
+        bar: "h-20 bg-gradient-to-t from-orange-600 via-orange-400 to-orange-300 text-secondary-950 sm:h-24 lg:h-32",
+    },
+};
+
+const FULL_RANK_TONES: Record<
+    number,
+    { row: string; rankBadge: string; score: string }
+> = {
+    1: {
+        row: "border-primary-400/40 bg-primary-500/[0.09]",
+        rankBadge:
+            "bg-gradient-to-br from-primary-300 to-primary-500 text-secondary-950",
+        score: "text-primary-200",
+    },
+    2: {
+        row: "border-secondary-300/30 bg-secondary-400/[0.08]",
+        rankBadge:
+            "bg-gradient-to-br from-secondary-200 to-secondary-400 text-secondary-950",
+        score: "text-secondary-100",
+    },
+    3: {
+        row: "border-orange-300/30 bg-orange-400/[0.08]",
+        rankBadge:
+            "bg-gradient-to-br from-orange-300 to-orange-500 text-secondary-950",
+        score: "text-orange-100",
+    },
+};
+
+const DEFAULT_RANK_TONE = {
+    row: "border-white/10 bg-white/[0.04]",
+    rankBadge: "bg-white/[0.08] text-secondary-100",
+    score: "text-white",
+};
+
+function FinalRankingView({ ranking }: { ranking: RankingEntry[] }) {
+    const [showFullRanking, setShowFullRanking] = useState(false);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            setShowFullRanking(true);
+        }, PODIUM_DURATION_MS);
+
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    const orderedRanking = [...ranking].sort((a, b) => a.rank - b.rank);
+
+    if (orderedRanking.length === 0) {
+        return (
+            <div className="max-w-3xl">
+                <p className="font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                    Final ranking
+                </p>
+                <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                    The final ranking is being prepared.
+                </h1>
+            </div>
+        );
+    }
+
+    return showFullRanking ? (
+        <FullRankingView ranking={orderedRanking} />
+    ) : (
+        <PodiumView ranking={orderedRanking} />
+    );
+}
+
+function PodiumView({ ranking }: { ranking: RankingEntry[] }) {
+    const topThree = ranking.slice(0, 3);
+    const podiumOrder = [topThree[1], topThree[0], topThree[2]].filter(
+        (entry): entry is RankingEntry => entry !== undefined
+    );
+
+    return (
+        <div className="w-full">
+            <div className="mx-auto max-w-4xl">
+                <p className="inline-flex items-center gap-2 font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                    <RiSparklingLine aria-hidden="true" className="size-4" />
+                    Final ranking
+                </p>
+                <h1 className="mt-4 font-display text-4xl leading-[1.02] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                    The winners are revealed.
+                </h1>
+                <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-secondary-300 sm:text-base">
+                    Celebrating the top three speakers of the competition.
+                </p>
+            </div>
+
+            <div className="mx-auto mt-8 flex w-full max-w-5xl items-end justify-center gap-2.5 text-center sm:mt-10 sm:gap-5 lg:gap-8">
+                {podiumOrder.map((entry, index) => {
+                    const tone =
+                        PODIUM_TONES[entry.rank] ?? PODIUM_TONES[3];
+                    const delay = index * 220;
+
+                    return (
+                        <div
+                            key={entry.trainee.id}
+                            className={cn(
+                                "podium-step flex w-full min-w-0 flex-col items-center",
+                                tone.column
+                            )}
+                            style={{ animationDelay: `${delay}ms` }}
+                        >
+                            {entry.rank === 1 ? (
+                                <RiTrophyFill
+                                    aria-hidden="true"
+                                    className="mb-2 size-6 text-primary-300 drop-shadow-[0_0_12px_rgba(255,195,46,0.45)] sm:size-8"
+                                />
+                            ) : (
+                                <span
+                                    aria-hidden="true"
+                                    className="mb-2 h-6 sm:h-8"
+                                />
+                            )}
+                            <TraineePortrait
+                                firstName={entry.trainee.firstName}
+                                lastName={entry.trainee.lastName}
+                                photoUrl={entry.trainee.photoUrl}
+                                alt={fullName(entry.trainee)}
+                                className={tone.portrait}
+                            />
+                            <p
+                                className={cn(
+                                    "mt-3 w-full truncate font-display font-semibold tracking-tight text-white sm:mt-4",
+                                    entry.rank === 1
+                                        ? "text-xl sm:text-3xl lg:text-4xl"
+                                        : "text-lg sm:text-2xl lg:text-3xl"
+                                )}
+                            >
+                                {fullName(entry.trainee)}
+                            </p>
+                            <p className="mt-1 w-full truncate text-[11px] text-secondary-300 sm:text-sm">
+                                {entry.trainee.fieldOfStudy}
+                            </p>
+                            <p className="mt-2 flex items-baseline gap-0.5 font-display text-2xl leading-none font-semibold text-white tabular-nums sm:text-4xl">
+                                {entry.total}
+                                <span className="text-xs font-medium text-secondary-300 sm:text-sm">
+                                    /100
+                                </span>
+                            </p>
+
+                            <div
+                                className={cn(
+                                    "mt-4 flex w-full flex-col items-center justify-center rounded-t-2xl border border-b-0 border-white/15 px-2 shadow-2xl",
+                                    tone.bar
+                                )}
+                            >
+                                <span className="font-display text-4xl leading-none font-semibold tabular-nums sm:text-6xl lg:text-7xl">
+                                    {entry.rank}
+                                </span>
+                                <span
+                                    className={cn(
+                                        "mt-1 text-[9px] font-semibold tracking-[0.18em] uppercase sm:text-[10px]",
+                                        "text-secondary-950/70"
+                                    )}
+                                >
+                                    {entry.rank === 1
+                                        ? "Winner"
+                                        : entry.rank === 2
+                                          ? "Runner-up"
+                                          : "Third place"}
+                                </span>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            <p className="mt-6 text-[11px] tracking-[0.3em] text-secondary-400 uppercase sm:text-xs">
+                Full ranking follows
+            </p>
+            <div
+                aria-hidden="true"
+                className="mt-2 flex items-center justify-center gap-2"
+            >
+                {[0, 1, 2].map((index) => (
+                    <span
+                        key={index}
+                        className="size-1.5 animate-pulse rounded-full bg-primary-400 [animation-duration:1.4s]"
+                        style={{ animationDelay: `${index * 180}ms` }}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function FullRankingView({ ranking }: { ranking: RankingEntry[] }) {
+    return (
+        <div className="w-full max-w-6xl">
+            <div className="mx-auto max-w-4xl">
+                <p className="inline-flex items-center gap-2 font-display text-sm tracking-[0.35em] text-primary-400 uppercase">
+                    <RiSparklingLine aria-hidden="true" className="size-4" />
+                    Final ranking
+                </p>
+                <h1 className="mt-3 font-display text-4xl leading-[1.02] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                    Official results
+                </h1>
+                <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-secondary-300 sm:text-base">
+                    Congratulations to every speaker on stage today.
+                </p>
+            </div>
+
+            <ol
+                aria-label="Official final ranking"
+                className="mx-auto mt-6 w-full max-w-5xl space-y-2 text-left sm:mt-8 sm:space-y-2.5"
+            >
+                {ranking.map((entry, index) => {
+                    const tone = FULL_RANK_TONES[entry.rank] ?? DEFAULT_RANK_TONE;
+                    const isTopThree = entry.rank <= 3;
+
+                    return (
+                        <li
+                            key={entry.trainee.id}
+                            className={cn(
+                                "ranking-row flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 backdrop-blur-sm sm:gap-4 sm:px-5",
+                                isTopThree ? "sm:py-3.5" : "sm:py-3",
+                                tone.row
+                            )}
+                            style={{
+                                animationDelay: `${Math.min(index, 10) * 70}ms`,
+                            }}
+                        >
+                            <span
+                                aria-label={`Rank ${entry.rank}`}
+                                className={cn(
+                                    "grid shrink-0 place-items-center rounded-xl font-display font-semibold tabular-nums",
+                                    tone.rankBadge,
+                                    isTopThree
+                                        ? "size-10 text-lg sm:size-12 sm:text-xl"
+                                        : "size-8 text-sm sm:size-10 sm:text-base"
+                                )}
+                            >
+                                {entry.rank}
+                            </span>
+
+                            <TraineePortrait
+                                firstName={entry.trainee.firstName}
+                                lastName={entry.trainee.lastName}
+                                photoUrl={entry.trainee.photoUrl}
+                                alt={fullName(entry.trainee)}
+                                className={cn(
+                                    "rounded-xl",
+                                    isTopThree
+                                        ? "size-11 text-lg sm:size-14 sm:text-xl"
+                                        : "size-9 text-sm sm:size-11 sm:text-base"
+                                )}
+                            />
+
+                            <div className="min-w-0 flex-1">
+                                <p
+                                    className={cn(
+                                        "truncate font-display leading-snug font-semibold text-white",
+                                        isTopThree
+                                            ? "text-lg sm:text-2xl"
+                                            : "text-base sm:text-lg"
+                                    )}
+                                >
+                                    {fullName(entry.trainee)}
+                                </p>
+                                <p className="truncate text-[11px] text-secondary-300 sm:text-sm">
+                                    {entry.trainee.fieldOfStudy}
+                                    <span className="hidden sm:inline">
+                                        {" "}
+                                        · {entry.trainee.pole}
+                                    </span>
+                                </p>
+                            </div>
+
+                            {entry.rank === 1 ? (
+                                <RiTrophyFill
+                                    aria-hidden="true"
+                                    className="hidden size-5 shrink-0 text-primary-300 sm:block"
+                                />
+                            ) : null}
+
+                            <p
+                                className={cn(
+                                    "flex shrink-0 items-baseline gap-0.5 font-display leading-none font-semibold tabular-nums",
+                                    tone.score,
+                                    isTopThree
+                                        ? "text-2xl sm:text-3xl"
+                                        : "text-lg sm:text-2xl"
+                                )}
+                            >
+                                {entry.total}
+                                <span className="text-[11px] font-medium text-secondary-300 sm:text-xs">
+                                    /100
+                                </span>
+                            </p>
+                        </li>
+                    );
+                })}
+            </ol>
         </div>
     );
 }

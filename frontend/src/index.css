@@ -189,6 +189,38 @@
     }
 }
 
+.podium-step {
+    animation: podium-rise 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes podium-rise {
+    from {
+        opacity: 0;
+        transform: translateY(44px) scale(0.94);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.ranking-row {
+    animation: ranking-row-in 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ranking-row-in {
+    from {
+        opacity: 0;
+        transform: translateX(-18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
